@@ -1,0 +1,2975 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>宝哥，生日快乐 · Château Solis 海景庄园星光盛典</title>
+  <meta name="description" content="宝哥，生日快乐！漫步悬崖海景庄园，观赏海上星光粒子蛋糕表演秀、珍藏照片星海与十箱惊喜礼盒。" />
+  <meta property="og:title" content="宝哥，生日快乐" />
+  <meta property="og:description" content="宝哥，生日快乐 · 悬崖海景庄园海上星光粒子生日秀与十箱惊喜礼盒互动体验" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://vivianazy2025-debug.github.io/chateau-solis-birthday/assets/hero.jpg" />
+  <meta itemprop="name" content="宝哥，生日快乐" />
+  <meta itemprop="description" content="宝哥，生日快乐 · 海上星光粒子蛋糕秀、珍藏照片墙与十箱惊喜礼盒" />
+  <meta itemprop="image" content="https://vivianazy2025-debug.github.io/chateau-solis-birthday/assets/hero.jpg" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --glass-bg: rgba(8, 12, 22, 0.58);
+      --glass-strong: rgba(8, 12, 22, 0.80);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --accent: #f3d49b;
+      --aurora: #7be3f6;
+      --text-main: #faf6ef;
+      --text-muted: rgba(248, 245, 240, 0.74);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+      --font-serif: "Didot", "Bodoni MT", "Songti SC", "STSong", Georgia, serif;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      max-width: 100vw;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background: #040812;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      position: fixed;
+      inset: 0;
+    }
+
+    /* Fullscreen WebGL2 + Sea Show + Living FX Stage */
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #stage:active { cursor: grabbing; }
+    #gl-canvas, #seashow-canvas, #fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #seashow-canvas, #fx-canvas { pointer-events: none; }
+
+    /* Spatial 3D Hotspots Layer */
+    #hotspots {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      transition: opacity 0.4s ease;
+    }
+    .hotspot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 34px;
+      padding: 6px 13px 6px 9px;
+      border-radius: 999px;
+      background: rgba(10, 14, 24, 0.66);
+      border: 1px solid rgba(243, 212, 155, 0.48);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #fffaf0;
+      font-size: 12px;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.24s, border-color 0.24s, opacity 0.35s;
+      white-space: nowrap;
+    }
+    .hotspot.seashow-pin {
+      border-color: rgba(123, 227, 246, 0.65);
+      background: rgba(8, 20, 38, 0.72);
+    }
+    .hotspot:hover, .hotspot:active {
+      background: rgba(243, 212, 155, 0.94);
+      color: #15110b;
+      border-color: #fff6e4;
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+    .hotspot-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 0 rgba(243, 212, 155, 0.78);
+      animation: pulse 2.1s infinite;
+      flex-shrink: 0;
+    }
+    .hotspot.seashow-pin .hotspot-dot {
+      background: var(--aurora);
+      box-shadow: 0 0 0 0 rgba(123, 227, 246, 0.8);
+    }
+    .hotspot:hover .hotspot-dot { background: #15110b; animation: none; }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(243, 212, 155, 0.8); }
+      70% { box-shadow: 0 0 0 9px rgba(243, 212, 155, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(243, 212, 155, 0); }
+    }
+
+    /* =====================================================================
+       10 Haute-Luxury Bespoke Stacked Gift Coffrets on Travertine Courtyard
+       ===================================================================== */
+    #gift-boxes-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 18;
+    }
+    .gift-box-btn {
+      position: absolute;
+      pointer-events: auto;
+      width: 112px;
+      height: 86px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: left, top, transform;
+    }
+    .gift-pedestal-glow {
+      position: absolute;
+      bottom: 2px;
+      left: 50%;
+      width: 108px;
+      height: 30px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(246, 212, 148, 0.24) 0%, rgba(246, 212, 148, 0.08) 48%, rgba(0, 0, 0, 0) 76%);
+      pointer-events: none;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+    .gift-shadow {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      width: 96px;
+      height: 24px;
+      transform: translateX(-46%) skewX(-20deg);
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(12, 8, 4, 0.72) 0%, rgba(12, 8, 4, 0.32) 52%, rgba(0, 0, 0, 0) 78%);
+      pointer-events: none;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+    .gift-photo-img {
+      position: relative;
+      width: 104px;
+      height: 80px;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.46)) contrast(1.03);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s ease;
+      pointer-events: none;
+    }
+    .gift-num-tag {
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(12, 10, 8, 0.76);
+      border: 1px solid rgba(243, 212, 155, 0.52);
+      color: #f4d89e;
+      font-family: var(--font-serif);
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.26s ease, transform 0.26s ease;
+      white-space: nowrap;
+    }
+    .gift-box-btn:hover .gift-photo-img,
+    .gift-box-btn.hand-hover .gift-photo-img {
+      transform: translateY(-7px) scale(1.08);
+      filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.56)) drop-shadow(0 0 18px rgba(243, 212, 155, 0.55));
+    }
+    .gift-box-btn:hover .gift-pedestal-glow,
+    .gift-box-btn.hand-hover .gift-pedestal-glow {
+      transform: translateX(-50%) scale(1.22);
+      opacity: 1;
+    }
+    .gift-box-btn:hover .gift-shadow,
+    .gift-box-btn.hand-hover .gift-shadow {
+      transform: translateX(-46%) skewX(-20deg) scale(0.88);
+      opacity: 0.65;
+    }
+    .gift-box-btn:hover .gift-num-tag,
+    .gift-box-btn.hand-hover .gift-num-tag {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .gift-box-btn.opening .gift-photo-img {
+      transform: translateY(-24px) scale(1.18);
+      opacity: 0;
+      transition: transform 0.36s ease-out, opacity 0.32s ease-out;
+    }
+
+    /* =====================================================================
+       Full-Bleed Luxury Private Viewing 3D Supercar Stage
+       ===================================================================== */
+    #car-modal {
+      --car-glow-rgb: 196, 28, 46;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background:
+        radial-gradient(ellipse 64% 58% at 50% 42%, rgba(var(--car-glow-rgb), 0.16) 0%, rgba(7, 8, 14, 0.88) 72%, rgba(4, 5, 10, 0.96) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.4s ease, visibility 0.4s;
+      overflow: hidden;
+    }
+    #car-modal.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    /* Architectural radial studio sunburst rays */
+    .pv-rays {
+      position: absolute;
+      inset: -30%;
+      background: repeating-conic-gradient(
+        from 0deg at 50% 46%,
+        rgba(255, 255, 255, 0.026) 0deg 6deg,
+        transparent 6deg 22.5deg
+      );
+      mask-image: radial-gradient(circle at 50% 46%, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.28) 54%, transparent 76%);
+      -webkit-mask-image: radial-gradient(circle at 50% 46%, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.28) 54%, transparent 76%);
+      pointer-events: none;
+    }
+    /* Overhead Volumetric Car-Matched Spotlight Cone */
+    .pv-spotlight {
+      position: absolute;
+      top: -6%;
+      left: 50%;
+      width: min(740px, 92vw);
+      height: 76%;
+      transform: translateX(-50%);
+      clip-path: polygon(36% 0%, 64% 0%, 100% 100%, 0% 100%);
+      background: linear-gradient(
+        180deg,
+        rgba(var(--car-glow-rgb), 0.34) 0%,
+        rgba(var(--car-glow-rgb), 0.16) 52%,
+        rgba(var(--car-glow-rgb), 0.0) 100%
+      );
+      filter: blur(18px);
+      pointer-events: none;
+    }
+    .pv-stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .pv-header-left {
+      position: absolute;
+      top: calc(18px + var(--safe-top));
+      left: calc(20px + var(--safe-left));
+      z-index: 6;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(12, 14, 22, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      color: rgba(248, 244, 236, 0.85);
+      pointer-events: none;
+    }
+    .pv-header-right {
+      position: absolute;
+      top: calc(22px + var(--safe-top));
+      right: calc(24px + var(--safe-right));
+      z-index: 6;
+      font-family: var(--font-serif);
+      font-size: 11px;
+      letter-spacing: 0.34em;
+      color: rgba(243, 212, 155, 0.56);
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+    #car-showcase-canvas {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #car-showcase-canvas:active { cursor: grabbing; }
+    .car-caption-only {
+      position: absolute;
+      bottom: calc(74px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(760px, 90vw);
+      text-align: center;
+      z-index: 5;
+      pointer-events: none;
+    }
+    #car-name-zh {
+      font-family: var(--font-serif);
+      font-size: clamp(14px, 2.0vw, 21px);
+      font-weight: 400;
+      letter-spacing: 0.24em;
+      color: rgba(252, 248, 240, 0.92);
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.72);
+    }
+    #car-name-en {
+      margin-top: 4px;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: clamp(22px, 4.0vw, 42px);
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      color: #f1d49c;
+      text-shadow: 0 4px 26px rgba(0, 0, 0, 0.78), 0 0 24px rgba(243, 212, 155, 0.24);
+      line-height: 1.15;
+    }
+    @media (max-width: 767px) {
+      .car-caption-only { bottom: calc(88px + var(--safe-bottom)); }
+      .pv-footer-hint { bottom: calc(24px + var(--safe-bottom)); left: calc(16px + var(--safe-left)); font-size: 10.5px; }
+      .car-close-btn { bottom: calc(16px + var(--safe-bottom)); right: calc(16px + var(--safe-right)); min-height: 38px; padding: 0 18px; font-size: 13px; }
+      .pv-header-right { font-size: 9.5px; letter-spacing: 0.24em; }
+    }
+    .pv-footer-hint {
+      position: absolute;
+      bottom: calc(22px + var(--safe-bottom));
+      left: calc(22px + var(--safe-left));
+      z-index: 6;
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      color: rgba(248, 245, 240, 0.48);
+      pointer-events: none;
+    }
+    .car-close-btn {
+      position: absolute;
+      bottom: calc(18px + var(--safe-bottom));
+      right: calc(22px + var(--safe-right));
+      z-index: 6;
+      min-height: 42px;
+      padding: 0 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 236, 192, 0.65);
+      background: linear-gradient(135deg, #f3d79e 0%, #c89d55 100%);
+      color: #191309;
+      font-family: var(--font-serif);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 20px rgba(243, 212, 155, 0.32);
+      transition: transform 0.22s ease, filter 0.22s ease;
+    }
+    .car-close-btn:hover, .car-close-btn:active {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    /* Loading Overlay */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at 50% 42%, #131e36 0%, #040812 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.75s;
+    }
+    #loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .loader-brand {
+      font-family: var(--font-serif);
+      font-size: clamp(26px, 6vw, 38px);
+      letter-spacing: 0.22em;
+      color: var(--accent);
+    }
+    .loader-sub {
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+    }
+    .loader-bar-wrap {
+      width: min(230px, 62vw);
+      height: 2px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .loader-bar {
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, var(--accent), var(--aurora), transparent);
+      animation: shimmer 1.1s infinite ease-in-out;
+    }
+    @keyframes shimmer { 0% { transform: translateX(-120%); } 100% { transform: translateX(300%); } }
+
+    /* =====================================================================
+       Luxury Glassmorphic HUD (Mobile + Notch Safe Area Aware!)
+       ===================================================================== */
+    .hud { position: fixed; inset: 0; pointer-events: none; z-index: 25; }
+    .hud.ui-hidden .hud-panel,
+    .hud.ui-hidden .brand-card,
+    .hud.ui-hidden .seashow-controls,
+    .hud.ui-hidden .outer-mood-bar,
+    .hud.ui-hidden .corner-hint {
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+    }
+    body.ui-hidden #hotspots,
+    body.ui-hidden #gift-boxes-layer { opacity: 0; pointer-events: none; }
+
+    .brand-card {
+      position: absolute;
+      top: calc(16px + var(--safe-top));
+      left: calc(18px + var(--safe-left));
+      pointer-events: auto;
+      padding: 11px 16px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 16px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.36);
+      max-width: min(340px, calc(100vw - 150px));
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .brand-eyebrow {
+      font-size: 9.5px;
+      letter-spacing: 0.18em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .brand-eyebrow::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: clamp(18px, 2.4vw, 24px);
+      letter-spacing: 0.08em;
+      font-weight: 500;
+      line-height: 1.22;
+      color: #fffaf0;
+    }
+    .brand-title.aurora-script {
+      font-style: italic;
+      text-shadow: 0 0 18px rgba(123, 227, 246, 0.45);
+    }
+    .brand-meta {
+      margin-top: 3px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .gift-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(243, 212, 155, 0.16);
+      border: 1px solid rgba(243, 212, 155, 0.4);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .top-actions {
+      position: absolute;
+      top: calc(16px + var(--safe-top));
+      right: calc(16px + var(--safe-right));
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: min(520px, 58vw);
+    }
+    .icon-btn {
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: var(--text-main);
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.22s ease;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+      white-space: nowrap;
+    }
+    .icon-btn:hover { background: rgba(20, 28, 44, 0.85); border-color: rgba(243, 212, 155, 0.55); }
+    .icon-btn.active { background: rgba(16, 26, 42, 0.86); border-color: var(--accent); color: var(--accent); }
+    .icon-btn.gesture-on { border-color: var(--aurora); color: var(--aurora); box-shadow: 0 0 16px rgba(123, 227, 246, 0.28); }
+    .icon-btn.icon-only { width: 38px; padding: 0; font-size: 15px; }
+
+    /* Outer Quick Lighting & Color Grading Bar (Visible directly on main HUD!) */
+    .outer-mood-bar {
+      position: absolute;
+      bottom: calc(74px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: rgba(8, 12, 22, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      pointer-events: auto;
+      z-index: 26;
+      max-width: calc(100vw - 24px - var(--safe-left) - var(--safe-right));
+      overflow-x: auto;
+      scrollbar-width: none;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .outer-mood-bar::-webkit-scrollbar { display: none; }
+    .outer-mood-bar.hidden { display: none; }
+    .mood-chip {
+      min-height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(248, 245, 240, 0.86);
+      font-size: 11.5px;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+    .mood-chip:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .mood-chip.active {
+      background: rgba(243, 212, 155, 0.24);
+      border-color: rgba(243, 212, 155, 0.82);
+      color: var(--accent);
+      font-weight: 500;
+      box-shadow: 0 0 14px rgba(243, 212, 155, 0.22);
+    }
+
+    /* Sea Show Touch Quick Actions Pill */
+    .seashow-controls {
+      position: absolute;
+      bottom: calc(82px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(6, 14, 28, 0.68);
+      border: 1px solid rgba(123, 227, 246, 0.34);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      pointer-events: auto;
+      z-index: 26;
+      max-width: calc(100vw - 24px);
+    }
+    .seashow-controls.show { display: flex; }
+    .sea-mini-btn {
+      min-height: 36px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f4f8ff;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .sea-mini-btn.active {
+      background: linear-gradient(135deg, rgba(243, 212, 155, 0.92), rgba(255, 232, 185, 0.92));
+      color: #141008;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Photo Zoom Prev/Next Controls (when a photo is enlarged in Sea Show) */
+    #photo-nav-bar {
+      position: fixed;
+      bottom: calc(84px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      z-index: 40;
+      pointer-events: auto;
+    }
+    #photo-nav-bar.show { display: flex; }
+
+    /* Bottom Viewpoint Navigation Dock */
+    .hud-panel {
+      position: absolute;
+      bottom: calc(16px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-radius: 999px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.48);
+      max-width: calc(100vw - 20px - var(--safe-left) - var(--safe-right));
+      overflow-x: auto;
+      scrollbar-width: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .hud-panel::-webkit-scrollbar { display: none; }
+
+    .pill-btn {
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(248, 245, 240, 0.92);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pill-btn:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+    .pill-btn.active {
+      background: var(--accent);
+      color: #16110a;
+      border-color: var(--accent);
+      box-shadow: 0 4px 16px rgba(243, 212, 155, 0.42);
+    }
+    .pill-btn.seashow-pill:not(.active) {
+      border-color: rgba(123, 227, 246, 0.38);
+      color: #c9f4ff;
+    }
+
+    .corner-hint {
+      position: absolute;
+      left: calc(18px + var(--safe-left));
+      bottom: calc(18px + var(--safe-bottom));
+      max-width: min(290px, 26vw);
+      padding: 6px 11px;
+      border-radius: 12px;
+      background: rgba(6, 10, 18, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 11px;
+      line-height: 1.4;
+      color: rgba(248, 245, 240, 0.78);
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    @media (max-width: 1180px) {
+      .corner-hint { display: none; }
+    }
+
+    /* Portrait Panorama Side-Pan Indicators (only visible when unopened boxes lie off-screen!) */
+    .pan-edge-pill {
+      position: fixed;
+      top: 56%;
+      transform: translateY(-50%);
+      z-index: 24;
+      min-height: 36px;
+      padding: 0 11px;
+      border-radius: 999px;
+      background: rgba(10, 14, 24, 0.72);
+      border: 1px solid rgba(243, 212, 155, 0.56);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+      transition: transform 0.2s ease, opacity 0.25s ease;
+    }
+    .pan-edge-pill.show { display: inline-flex; }
+    .pan-edge-pill:active { transform: translateY(-50%) scale(0.95); }
+    #pan-left-pill { left: calc(8px + var(--safe-left)); }
+    #pan-right-pill { right: calc(8px + var(--safe-right)); }
+    body.ui-hidden .pan-edge-pill { opacity: 0; pointer-events: none; }
+
+    /* =====================================================================
+       Draggable Gesture Camera PiP (Default Top-Left, Movable + Collapsible)
+       + Luminous Hand Reticle with Button Target Lock
+       ===================================================================== */
+    #gesture-pip {
+      position: fixed;
+      left: calc(16px + var(--safe-left));
+      top: calc(108px + var(--safe-top));
+      width: 146px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: rgba(6, 11, 22, 0.86);
+      border: 1px solid rgba(123, 227, 246, 0.54);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58);
+      z-index: 65;
+      display: none;
+      pointer-events: auto;
+      touch-action: none;
+      cursor: grab;
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    #gesture-pip.dragging {
+      cursor: grabbing;
+      border-color: var(--accent);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72), 0 0 18px rgba(243, 212, 155, 0.35);
+    }
+    #gesture-pip.active { display: block; }
+    .pip-drag-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 6px 3px 8px;
+      background: rgba(14, 24, 42, 0.92);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 9.5px;
+      color: rgba(248, 245, 240, 0.78);
+      letter-spacing: 0.04em;
+    }
+    .pip-drag-grip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      pointer-events: none;
+    }
+    .pip-min-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .pip-min-btn:hover { border-color: var(--accent); color: var(--accent); }
+    #gesture-pip.minimized {
+      width: auto;
+      min-width: 116px;
+      border-radius: 999px;
+    }
+    #gesture-pip.minimized .pip-video-wrap { display: none; }
+    #gesture-pip.minimized .pip-drag-bar { border-bottom: none; padding: 4px 8px; }
+    #gesture-pip.minimized #gesture-status { display: none; }
+    .pip-video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #050a14;
+      pointer-events: none;
+    }
+    #gesture-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      opacity: 0.94;
+      display: block;
+    }
+    #gesture-skeleton {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #gesture-status {
+      padding: 4px 6px;
+      font-size: 10px;
+      color: var(--aurora);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      pointer-events: none;
+    }
+    #hand-cursor {
+      position: fixed;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      background: rgba(243, 212, 155, 0.16);
+      box-shadow: 0 0 18px rgba(243, 212, 155, 0.72);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 95;
+      opacity: 0;
+      transition: width 0.14s, height 0.14s, border-color 0.14s, background 0.14s, opacity 0.18s;
+    }
+    #hand-cursor.on-target {
+      width: 38px;
+      height: 38px;
+      border-color: #7be3f6;
+      background: rgba(123, 227, 246, 0.18);
+      box-shadow: 0 0 24px rgba(123, 227, 246, 0.95), inset 0 0 10px rgba(243, 212, 155, 0.45);
+    }
+    #hand-cursor.waving {
+      width: 36px;
+      height: 18px;
+      border-radius: 999px;
+      border-color: #7be3f6;
+      background: rgba(123, 227, 246, 0.24);
+    }
+    #hand-cursor.pinching {
+      width: 18px;
+      height: 18px;
+      border-color: #fff6d6;
+      background: rgba(123, 227, 246, 0.72);
+      box-shadow: 0 0 26px rgba(123, 227, 246, 1);
+    }
+    .gesture-hover {
+      outline: 2px solid rgba(123, 227, 246, 0.92) !important;
+      outline-offset: 2px !important;
+      box-shadow: 0 0 18px rgba(123, 227, 246, 0.55), 0 0 10px rgba(243, 212, 155, 0.45) !important;
+      filter: brightness(1.16);
+    }
+    .gesture-clicked {
+      transform: scale(0.94) !important;
+      filter: brightness(1.32) !important;
+    }
+
+    /* =====================================================================
+       Configuration Drawer (Photo Count 1..80, Upload Photos, Greeting, Visuals)
+       ===================================================================== */
+    #config-drawer {
+      position: fixed;
+      top: calc(64px + var(--safe-top));
+      right: calc(16px + var(--safe-right));
+      width: min(330px, calc(100vw - 32px));
+      max-height: calc(100vh - 150px - var(--safe-top) - var(--safe-bottom));
+      overflow-y: auto;
+      padding: 16px;
+      border-radius: 20px;
+      background: var(--glass-strong);
+      border: 1px solid rgba(243, 212, 155, 0.30);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
+      z-index: 55;
+      display: none;
+      pointer-events: auto;
+    }
+    #config-drawer.open { display: block; }
+    .cfg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .cfg-title { font-family: var(--font-serif); font-size: 16px; color: var(--accent); letter-spacing: 0.06em; }
+    .cfg-section { margin-bottom: 13px; }
+    .cfg-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .cfg-label strong { color: var(--accent); font-weight: 600; }
+    .cfg-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .cfg-input {
+      flex: 1;
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .cfg-input:focus { border-color: var(--accent); }
+    .cfg-btn {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.09);
+      color: #faf6ef;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .cfg-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .cfg-btn.active { background: rgba(243, 212, 155, 0.22); border-color: var(--accent); color: var(--accent); }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fffaf0;
+      border: 2px solid var(--accent);
+    }
+
+    /* Toast & Grand Finale Celebration Banner */
+    #toast {
+      position: fixed;
+      top: calc(74px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 80;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: rgba(10, 16, 30, 0.88);
+      border: 1px solid rgba(243, 212, 155, 0.48);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: #fffaf0;
+      font-size: 13px;
+      letter-spacing: 0.03em;
+      text-align: center;
+      max-width: calc(100vw - 32px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #finale-banner {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.92);
+      z-index: 52;
+      padding: 22px 32px;
+      border-radius: 22px;
+      background: rgba(8, 12, 24, 0.78);
+      border: 1px solid rgba(243, 212, 155, 0.65);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      text-align: center;
+      box-shadow: 0 24px 72px rgba(0, 0, 0, 0.6), 0 0 40px rgba(243, 212, 155, 0.22);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.55s;
+      max-width: calc(100vw - 36px);
+    }
+    #finale-banner.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    .finale-title {
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 5vw, 34px);
+      letter-spacing: 0.14em;
+      color: var(--accent);
+    }
+    .finale-sub {
+      margin-top: 8px;
+      font-size: 13.5px;
+      color: rgba(255, 250, 240, 0.88);
+      letter-spacing: 0.06em;
+    }
+
+    /* =====================================================================
+       Responsive Portrait & Landscape Mobile Layouts (WeChat / Safari / Chrome)
+       Zero overlap with gift boxes, single-row top controls, zero cutoffs!
+       ===================================================================== */
+    @media (max-width: 768px) and (orientation: portrait) {
+      .brand-card {
+        top: calc(8px + var(--safe-top));
+        left: calc(8px + var(--safe-left));
+        padding: 6px 9px;
+        border-radius: 13px;
+        max-width: calc(100vw - 224px - var(--safe-left) - var(--safe-right));
+      }
+      .brand-eyebrow { display: none; }
+      .brand-title { font-size: 14.5px; line-height: 1.18; white-space: nowrap; }
+      .brand-meta { margin-top: 3px; font-size: 10px; gap: 4px; }
+      #view-subtitle { display: none !important; }
+      .gift-badge { padding: 1px 6px; font-size: 9.5px; }
+
+      .top-actions {
+        top: calc(8px + var(--safe-top));
+        right: calc(8px + var(--safe-right));
+        gap: 4px;
+        flex-wrap: nowrap;
+        max-width: none;
+      }
+      .icon-btn { min-height: 30px; min-width: 30px; padding: 0 7px; font-size: 10.5px; gap: 3px; }
+      .icon-btn.icon-only { width: 30px; padding: 0; font-size: 13px; }
+      .icon-btn .btn-label-long { display: none; }
+
+      .hud-panel {
+        bottom: calc(8px + var(--safe-bottom));
+        padding: 4px 5px;
+        gap: 3px;
+        width: calc(100vw - 14px - var(--safe-left) - var(--safe-right));
+        max-width: calc(100vw - 14px - var(--safe-left) - var(--safe-right));
+        justify-content: space-between;
+      }
+      .pill-btn {
+        min-height: 33px;
+        padding: 0 7px;
+        font-size: 11px;
+        letter-spacing: 0;
+        flex: 1 1 auto;
+        text-align: center;
+      }
+      .outer-mood-bar {
+        bottom: calc(49px + var(--safe-bottom));
+        padding: 3px 5px;
+        gap: 3px;
+        width: calc(100vw - 14px - var(--safe-left) - var(--safe-right));
+        max-width: calc(100vw - 14px - var(--safe-left) - var(--safe-right));
+        justify-content: space-between;
+      }
+      .mood-chip {
+        min-height: 26px;
+        padding: 0 6px;
+        font-size: 10px;
+        letter-spacing: 0;
+        flex: 1 1 auto;
+        text-align: center;
+      }
+      .seashow-controls {
+        bottom: calc(49px + var(--safe-bottom));
+        padding: 4px 6px;
+        gap: 5px;
+      }
+      .sea-mini-btn { min-height: 30px; padding: 0 10px; font-size: 11px; }
+      #photo-nav-bar { bottom: calc(52px + var(--safe-bottom)); }
+      .corner-hint { display: none; }
+      #gesture-pip { width: 108px; }
+      .pv-header-right { font-size: 9.5px; letter-spacing: 0.22em; }
+      .car-caption-only { bottom: calc(82px + var(--safe-bottom)); }
+      .hotspot { min-height: 28px; padding: 4px 10px 4px 7px; font-size: 11px; }
+    }
+
+    @media (orientation: landscape) and (max-height: 520px) {
+      .brand-card {
+        top: calc(6px + var(--safe-top));
+        left: calc(10px + var(--safe-left));
+        padding: 5px 10px;
+        border-radius: 12px;
+        max-width: 240px;
+      }
+      .brand-eyebrow { display: none; }
+      .brand-title { font-size: 15px; line-height: 1.15; }
+      .brand-meta { margin-top: 2px; gap: 4px; }
+      #view-subtitle { display: none !important; }
+      .gift-badge { padding: 1px 6px; font-size: 9.5px; }
+
+      .top-actions {
+        top: calc(6px + var(--safe-top));
+        right: calc(10px + var(--safe-right));
+        gap: 4px;
+        flex-wrap: nowrap;
+        max-width: none;
+      }
+      .icon-btn { min-height: 30px; padding: 0 8px; font-size: 11px; gap: 3px; }
+      .icon-btn.icon-only { width: 30px; font-size: 13px; }
+      .icon-btn .btn-label-long { display: none; }
+
+      /* Single-row ultra-slim bottom bar: Viewpoints on left, Mood/SeaShow on right -> ONLY 36px high! */
+      .hud-panel {
+        bottom: calc(6px + var(--safe-bottom));
+        left: calc(10px + var(--safe-left));
+        transform: none;
+        padding: 3px 5px;
+        gap: 3px;
+        max-width: calc(56vw - var(--safe-left));
+      }
+      .pill-btn { min-height: 28px; font-size: 10.5px; padding: 0 8px; }
+
+      .outer-mood-bar {
+        bottom: calc(6px + var(--safe-bottom));
+        left: auto;
+        right: calc(10px + var(--safe-right));
+        transform: none;
+        padding: 3px 5px;
+        gap: 3px;
+        max-width: calc(42vw - var(--safe-right));
+      }
+      .mood-chip { min-height: 28px; font-size: 10px; padding: 0 7px; }
+
+      .seashow-controls {
+        bottom: calc(6px + var(--safe-bottom));
+        left: auto;
+        right: calc(10px + var(--safe-right));
+        transform: none;
+        padding: 3px 6px;
+        gap: 4px;
+      }
+      .sea-mini-btn { min-height: 28px; padding: 0 9px; font-size: 10.5px; }
+      #photo-nav-bar { bottom: calc(44px + var(--safe-bottom)); }
+
+      .corner-hint { display: none; }
+      #gesture-pip { width: 104px; }
+      .hotspot { min-height: 26px; padding: 3px 9px 3px 7px; font-size: 10.5px; }
+      .car-caption-only { bottom: calc(14px + var(--safe-bottom)); }
+      #car-name-zh { font-size: 13px; }
+      #car-name-en { font-size: 22px; margin-top: 1px; }
+      .car-close-btn { bottom: calc(12px + var(--safe-bottom)); min-height: 34px; padding: 0 16px; font-size: 12.5px; }
+      .pv-footer-hint { bottom: calc(14px + var(--safe-bottom)); font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loader">
+    <div class="loader-brand">宝哥，生日快乐</div>
+    <div class="loader-sub">CHÂTEAU SOLIS · 正在点亮海景庄园与极光星海</div>
+    <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+  </div>
+
+  <!-- 3-Layer Real-Time Visual Stage: WebGL2 2.5D Plate -> Sea Show 3D Particles -> Living Sparks -->
+  <div id="stage">
+    <canvas id="gl-canvas"></canvas>
+    <canvas id="seashow-canvas"></canvas>
+    <canvas id="fx-canvas"></canvas>
+  </div>
+
+  <!-- Interactive 2.5D Parallax Hotspots & 10 Courtyard Gift Boxes -->
+  <div id="hotspots"></div>
+  <div id="gift-boxes-layer"></div>
+
+  <!-- Full-Bleed Private Viewing 3D Supercar Stage (ONLY Serif Chinese & English Car Name Under Car!) -->
+  <div id="car-modal" role="dialog" aria-modal="true">
+    <div class="pv-rays"></div>
+    <div class="pv-spotlight"></div>
+    <div class="pv-header-left" id="pv-gift-index">礼物 01 / 10</div>
+    <div class="pv-header-right">PRIVATE VIEWING</div>
+    <div class="pv-stage-wrap">
+      <canvas id="car-showcase-canvas"></canvas>
+      <div class="car-caption-only">
+        <div id="car-name-zh">法拉利</div>
+        <div id="car-name-en">F8 Tributo</div>
+      </div>
+    </div>
+    <div class="pv-footer-hint">拖动旋转 · 双指缩放</div>
+    <button class="car-close-btn" id="btn-car-close" type="button">停回庭院</button>
+  </div>
+
+  <!-- Zoomed Photo Navigation Pill (Sea Show Mode) -->
+  <div id="photo-nav-bar">
+    <button class="icon-btn" id="btn-photo-prev" type="button">‹ 上一张</button>
+    <button class="icon-btn active" id="btn-photo-close" type="button">返回星海</button>
+    <button class="icon-btn" id="btn-photo-next" type="button">下一张 ›</button>
+  </div>
+
+  <!-- Portrait Panorama Side-Pan Buttons (Auto-shown when gift boxes lie left/right off-screen) -->
+  <button class="pan-edge-pill" id="pan-left-pill" type="button" aria-label="向左查看礼盒">‹ 礼盒</button>
+  <button class="pan-edge-pill" id="pan-right-pill" type="button" aria-label="向右查看礼盒">礼盒 ›</button>
+
+  <!-- Draggable Gesture Camera PiP (Default Top-Left) + Floating Hand Reticle -->
+  <div id="gesture-pip">
+    <div class="pip-drag-bar">
+      <span class="pip-drag-grip">⋮⋮ 手势镜头</span>
+      <button class="pip-min-btn" id="btn-pip-min" type="button" title="收起/展开画面" aria-label="收起或展开手势画面">−</button>
+    </div>
+    <div class="pip-video-wrap">
+      <video id="gesture-video" autoplay muted playsinline></video>
+      <canvas id="gesture-skeleton" width="160" height="120"></canvas>
+    </div>
+    <div id="gesture-status">手势识别准备中…</div>
+  </div>
+  <div id="hand-cursor"></div>
+
+  <!-- Toast Notification & All-10 Finale Banner -->
+  <div id="toast"></div>
+  <div id="finale-banner">
+    <div class="finale-title" id="finale-title">宝哥，生日快乐！</div>
+    <div class="finale-sub">十台臻藏座驾已全部归位 · 愿星海与晚风常伴左右</div>
+  </div>
+
+  <!-- Main Luxury HUD -->
+  <div class="hud" id="hud">
+    <div class="brand-card">
+      <div class="brand-eyebrow" id="brand-eyebrow">CHÂTEAU SOLIS · 2.5D 光影实景盛典</div>
+      <div class="brand-title" id="brand-title">宝哥，生日快乐</div>
+      <div class="brand-meta">
+        <span id="view-subtitle">悬崖全景 · 十箱惊喜礼盒 · 海上极光盛典</span>
+        <span class="gift-badge" id="gift-counter">🎁 礼盒 0/10</span>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-gesture" type="button">🖐 <span>开启手势</span></button>
+      <button class="icon-btn" id="btn-music" type="button"><span style="color:var(--accent);font-size:14px;line-height:1">♪</span> <span class="btn-label-long" id="music-label">生日快乐·钢琴</span></button>
+      <button class="icon-btn icon-only" id="btn-mute" type="button" aria-label="静音切换">🔊</button>
+      <button class="icon-btn" id="btn-config" type="button">⚙ <span class="btn-label-long">配置</span></button>
+      <button class="icon-btn" id="btn-hide-ui" type="button" aria-label="纯净视角">👁 <span class="btn-label-long">纯净视角</span></button>
+    </div>
+
+    <!-- Outer Quick Lighting & Color Grading Bar -->
+    <div class="outer-mood-bar" id="outer-mood-bar" role="group" aria-label="光影氛围调色">
+      <button class="mood-chip active" data-mood="sunset" type="button">原景黄金黄昏</button>
+      <button class="mood-chip" data-mood="bluehour" type="button">深邃蓝调时刻</button>
+      <button class="mood-chip" data-mood="night" type="button">流金烟花夜宴</button>
+      <button class="mood-chip" data-mood="warm" type="button">暖金电影胶片</button>
+    </div>
+
+    <!-- Sea Show Quick Touch Controls -->
+    <div class="seashow-controls" id="seashow-controls">
+      <button class="sea-mini-btn active" id="btn-sea-cake" type="button">生日蛋糕</button>
+      <button class="sea-mini-btn" id="btn-sea-text" type="button">Happy Birthday</button>
+      <button class="sea-mini-btn" id="btn-sea-random-photo" type="button">赏析瞬间</button>
+    </div>
+
+    <!-- Unobtrusive Corner Operation Hint -->
+    <div class="corner-hint" id="corner-hint">点击庭院开启礼盒 · 左右滑动环视 · 双指缩放</div>
+
+    <!-- Bottom 5-View Navigation Dock -->
+    <div class="hud-panel" id="view-buttons">
+      <button class="pill-btn active" data-view="hero" type="button">悬崖全景</button>
+      <button class="pill-btn seashow-pill" data-view="seashow" type="button">✨ 海上表演秀</button>
+      <button class="pill-btn" data-view="courtyard" type="button">庭院</button>
+      <button class="pill-btn" data-view="pool" type="button">无边泳池</button>
+      <button class="pill-btn" data-view="rotunda" type="button">水晶圆厅</button>
+    </div>
+  </div>
+
+  <!-- Configuration Drawer (Photos Count, Custom Upload, Mood, Visual Sliders, Gift Reset) -->
+  <div id="config-drawer" role="dialog" aria-label="盛典配置中心">
+    <div class="cfg-head">
+      <div class="cfg-title">盛典配置中心</div>
+      <button class="cfg-btn" id="btn-close-config" type="button">关闭 ✕</button>
+    </div>
+
+    <div class="cfg-section">
+      <div class="cfg-label"><span>海上照片墙数量（均匀防遮挡）</span><strong id="cfg-photo-count-val">43 张</strong></div>
+      <div class="cfg-row">
+        <button class="cfg-btn" id="btn-photo-minus" type="button">－</button>
+        <input type="range" id="cfg-photo-slider" min="6" max="80" step="1" value="43" style="flex:1" />
+        <button class="cfg-btn" id="btn-photo-plus" type="button">＋</button>
+      </div>
+    </div>
+
+    <div class="cfg-section">
+      <div class="cfg-label"><span>自定义上传照片（替换默认星海记忆卡）</span></div>
+      <div class="cfg-row">
+        <label class="cfg-btn" style="flex:1">
+          📷 选择照片上传
+          <input type="file" id="cfg-photo-upload" accept="image/*" multiple style="display:none" />
+        </label>
+        <button class="cfg-btn" id="btn-photo-reset" type="button">恢复默认</button>
+      </div>
+    </div>
+
+    <div class="cfg-section">
+      <div class="cfg-label"><span>生日主角称呼</span></div>
+      <div class="cfg-row">
+        <input class="cfg-input" id="cfg-recipient" type="text" value="宝哥" maxlength="14" placeholder="输入称呼" />
+        <button class="cfg-btn" id="btn-apply-recipient" type="button">应用</button>
+      </div>
+    </div>
+
+    <div class="cfg-section">
+      <div class="cfg-label"><span>光影氛围调色</span></div>
+      <div class="cfg-row" id="mood-buttons">
+        <button class="cfg-btn active" data-mood="sunset" type="button">黄金黄昏</button>
+        <button class="cfg-btn" data-mood="bluehour" type="button">深邃蓝调</button>
+        <button class="cfg-btn" data-mood="night" type="button">流金夜宴</button>
+        <button class="cfg-btn" data-mood="warm" type="button">暖金胶片</button>
+      </div>
+    </div>
+
+    <div class="cfg-section">
+      <div class="cfg-label"><span>2.5D 视差深度</span><strong id="cfg-depth-val">1.00</strong></div>
+      <input type="range" id="depth-slider" min="0.0" max="1.6" step="0.05" value="1.0" />
+    </div>
+
+    <div class="cfg-section">
+      <div class="cfg-label"><span>画质锐度 CAS</span><strong id="cfg-sharp-val">0.72</strong></div>
+      <input type="range" id="sharp-slider" min="0.0" max="1.0" step="0.05" value="0.72" />
+    </div>
+
+    <div class="cfg-section">
+      <div class="cfg-label"><span>互动与场景</span></div>
+      <div class="cfg-row">
+        <button class="cfg-btn active" id="btn-fx" type="button">✦ 实时光影</button>
+        <button class="cfg-btn active" id="btn-pins" type="button">◎ 空间锚点</button>
+        <button class="cfg-btn active" id="btn-glide" type="button">● 呼吸运镜</button>
+      </div>
+      <div class="cfg-row" style="margin-top:8px">
+        <button class="cfg-btn" id="btn-reset-gifts" type="button">🎁 重新包装 10 个礼盒</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { SoundEngine } from './js/audio.js';
+    import { PhotoGalleryManager } from './js/photos-config.js';
+    import { SeaShowEngine } from './js/seashow.js';
+    import { GiftBoxCarSystem } from './js/giftbox-cars.js';
+    import { GestureController } from './js/gestures.js';
+
+    const IS_MOBILE = /Mobi|Android|iPhone|iPad|iPod|MicroMessenger/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+    // Prevent iOS Safari pinch/double-tap page zoom & pull-to-refresh bounce
+    document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', (e) => {
+      const now = Date.now();
+      if (now - lastTouchEnd < 280) e.preventDefault();
+      lastTouchEnd = now;
+    }, { passive: false });
+
+    // Toast Helper
+    let toastTimer = null;
+    const toastEl = document.getElementById('toast');
+    function showToast(msg, ms = 3200) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+    }
+
+    // =========================================================================
+    // 1. MULTI-VIEW 2.5D PHOTOREALISTIC ESTATE DEFINITIONS (+ SEA SHOW VIEW!)
+    // =========================================================================
+    const VIEWS = {
+      hero: {
+        src: './assets/hero.jpg?v=hd9',
+        clearSrc: './assets/hero_clear.jpg?v=hd9',
+        maskSrc: './assets/hero_carmask.png?v=hd9',
+        hasCars: true,
+        subtitle: '悬崖全景 · 十箱惊喜礼盒 · 海岸落日烟花',
+        hotspots: [
+          { x: 0.22, y: 0.34, depth: 0.14, label: '✨ 观看海上生日表演秀', target: 'seashow', kind: 'seashow' },
+          { x: 0.34, y: 0.61, depth: 0.62, label: '走进无边泳池 · 池中火塘', target: 'pool' },
+          { x: 0.65, y: 0.38, depth: 0.44, label: '进入罗马柱水晶圆厅', target: 'rotunda' }
+        ],
+        waterZones: [
+          [0.09, 0.48, 0.14, 0.14],
+          [0.31, 0.64, 0.13, 0.08]
+        ],
+        firePoints: [
+          { x: 0.356, y: 0.594, r: 0.022, sparks: true },
+          { x: 0.585, y: 0.612, r: 0.015, sparks: false }
+        ],
+        twinkles: [
+          { x: 0.656, y: 0.315, r: 0.026 },
+          { x: 0.422, y: 0.795, r: 0.012 },
+          { x: 0.320, y: 0.735, r: 0.011 }
+        ],
+        fireworks: [
+          { x: 0.23, y: 0.21, r: 0.11, color: [255, 214, 138], phase: 0.1 },
+          { x: 0.27, y: 0.28, r: 0.08, color: [255, 148, 186], phase: 1.8 },
+          { x: 0.18, y: 0.26, r: 0.075, color: [255, 226, 165], phase: 3.2 }
+        ],
+        buildDepth(ctx, w, h) {
+          const bg = ctx.createLinearGradient(0, h * 0.22, 0, h);
+          bg.addColorStop(0.0, '#050505'); bg.addColorStop(0.24, '#242424');
+          bg.addColorStop(0.55, '#8a8a8a'); bg.addColorStop(0.82, '#d8d8d8'); bg.addColorStop(1.0, '#ffffff');
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+          const sky = ctx.createLinearGradient(0, 0, 0, h * 0.44);
+          sky.addColorStop(0.0, 'rgba(0,0,0,1)'); sky.addColorStop(0.75, 'rgba(8,8,8,0.92)'); sky.addColorStop(1.0, 'rgba(0,0,0,0)');
+          ctx.fillStyle = sky; ctx.fillRect(0, 0, w * 0.48, h * 0.46);
+
+          ctx.filter = 'blur(18px)';
+          const mGrad = ctx.createLinearGradient(w * 0.40, h * 0.20, w * 0.96, h * 0.56);
+          mGrad.addColorStop(0, '#5a5a5a'); mGrad.addColorStop(0.55, '#7c7c7c'); mGrad.addColorStop(1, '#a2a2a2');
+          ctx.fillStyle = mGrad;
+          ctx.beginPath();
+          ctx.moveTo(w * 0.36, h * 0.52); ctx.lineTo(w * 0.42, h * 0.24);
+          ctx.lineTo(w * 0.65, h * 0.14); ctx.lineTo(w * 0.97, h * 0.20);
+          ctx.lineTo(w * 0.99, h * 0.58); ctx.lineTo(w * 0.38, h * 0.58);
+          ctx.closePath(); ctx.fill();
+
+          const fg = ctx.createRadialGradient(w * 0.76, h * 0.88, w * 0.05, w * 0.72, h * 0.85, w * 0.38);
+          fg.addColorStop(0, 'rgba(255,255,255,0.95)'); fg.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = fg; ctx.fillRect(0, h * 0.55, w, h * 0.45);
+          ctx.filter = 'none';
+        }
+      },
+
+      seashow: {
+        src: './assets/seashow.jpg?v=hd3',
+        hasCars: false,
+        subtitle: '',
+        hotspots: [
+          { x: 0.78, y: 0.78, depth: 0.78, label: '返回庄园全景', target: 'hero' },
+          { x: 0.22, y: 0.78, depth: 0.78, label: '步入庭院', target: 'courtyard' }
+        ],
+        waterZones: [
+          [0.50, 0.58, 0.48, 0.14], // Wide midnight ocean shimmer
+          [0.50, 0.82, 0.34, 0.10]  // Glowing foreground infinity pool
+        ],
+        firePoints: [],
+        twinkles: [
+          { x: 0.09, y: 0.89, r: 0.016 },
+          { x: 0.13, y: 0.91, r: 0.012 },
+          { x: 0.91, y: 0.89, r: 0.016 },
+          { x: 0.87, y: 0.91, r: 0.012 },
+          { x: 0.17, y: 0.54, r: 0.015 }
+        ],
+        fireworks: [],
+        buildDepth(ctx, w, h) {
+          // Far starry sky -> horizon sea -> foreground glowing infinity pool & brass lanterns
+          const bg = ctx.createLinearGradient(0, h * 0.42, 0, h);
+          bg.addColorStop(0.0, '#040404');
+          bg.addColorStop(0.28, '#202020');
+          bg.addColorStop(0.58, '#8a8a8a');
+          bg.addColorStop(0.84, '#dedede');
+          bg.addColorStop(1.0, '#ffffff');
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+          ctx.filter = 'blur(16px)';
+          ctx.fillStyle = '#efefef';
+          ctx.fillRect(0, h * 0.72, w * 0.18, h * 0.28);
+          ctx.fillRect(w * 0.82, h * 0.72, w * 0.18, h * 0.28);
+          ctx.filter = 'none';
+        }
+      },
+
+      courtyard: {
+        src: './assets/courtyard.jpg?v=hd9',
+        clearSrc: './assets/courtyard_clear.jpg?v=hd9',
+        maskSrc: './assets/courtyard_carmask.png?v=hd9',
+        hasCars: true,
+        subtitle: '庭院 · 点击礼盒开启珍藏',
+        hotspots: [
+          { x: 0.19, y: 0.42, depth: 0.18, label: '✨ 观看海上生日表演秀', target: 'seashow', kind: 'seashow' },
+          { x: 0.58, y: 0.36, depth: 0.42, label: '步入水晶吊灯圆厅', target: 'rotunda' },
+          { x: 0.56, y: 0.22, depth: 0.15, label: '升空航拍全景', target: 'hero' }
+        ],
+        waterZones: [
+          [0.09, 0.54, 0.11, 0.06],
+          [0.18, 0.62, 0.14, 0.05]
+        ],
+        firePoints: [
+          { x: 0.215, y: 0.578, r: 0.015, sparks: true }
+        ],
+        twinkles: [
+          { x: 0.588, y: 0.295, r: 0.028 },
+          { x: 0.054, y: 0.728, r: 0.014 },
+          { x: 0.096, y: 0.730, r: 0.013 }
+        ],
+        fireworks: [
+          { x: 0.20, y: 0.22, r: 0.085, color: [255, 214, 140], phase: 0.5 },
+          { x: 0.26, y: 0.26, r: 0.065, color: [255, 152, 188], phase: 2.3 }
+        ],
+        buildDepth(ctx, w, h) {
+          const bg = ctx.createLinearGradient(0, h * 0.45, 0, h);
+          bg.addColorStop(0.0, '#080808'); bg.addColorStop(0.22, '#5a5a5a');
+          bg.addColorStop(0.62, '#c8c8c8'); bg.addColorStop(1.0, '#ffffff');
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+          ctx.filter = 'blur(18px)';
+          const m = ctx.createLinearGradient(w * 0.28, h * 0.12, w * 0.96, h * 0.56);
+          m.addColorStop(0, '#444444'); m.addColorStop(0.5, '#686868'); m.addColorStop(1, '#929292');
+          ctx.fillStyle = m;
+          ctx.beginPath();
+          ctx.moveTo(w * 0.27, h * 0.56); ctx.lineTo(w * 0.28, h * 0.34);
+          ctx.lineTo(w * 0.58, h * 0.11); ctx.lineTo(w * 0.96, h * 0.12);
+          ctx.lineTo(w * 0.99, h * 0.58); ctx.closePath(); ctx.fill();
+
+          const carPop = ctx.createRadialGradient(w * 0.78, h * 0.82, w * 0.04, w * 0.65, h * 0.80, w * 0.42);
+          carPop.addColorStop(0, 'rgba(255,255,255,0.98)'); carPop.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = carPop; ctx.fillRect(w * 0.22, h * 0.58, w * 0.78, h * 0.42);
+          ctx.filter = 'none';
+        }
+      },
+
+      pool: {
+        src: './assets/pool.jpg?v=hd2',
+        hasCars: false,
+        subtitle: '悬崖无边泳池 · 嵌入式圆形火塘岛 · 落日游艇海景',
+        hotspots: [
+          { x: 0.28, y: 0.42, depth: 0.22, label: '✨ 观看海上生日表演秀', target: 'seashow', kind: 'seashow' },
+          { x: 0.86, y: 0.54, depth: 0.54, label: '进入罗马柱大厅', target: 'rotunda' },
+          { x: 0.78, y: 0.76, depth: 0.80, label: '前往庭院', target: 'courtyard' }
+        ],
+        waterZones: [
+          [0.52, 0.74, 0.36, 0.16],
+          [0.21, 0.52, 0.22, 0.11]
+        ],
+        firePoints: [{ x: 0.656, y: 0.598, r: 0.028, sparks: true }],
+        twinkles: [
+          { x: 0.180, y: 0.848, r: 0.016 },
+          { x: 0.228, y: 0.862, r: 0.013 },
+          { x: 0.075, y: 0.765, r: 0.016 }
+        ],
+        fireworks: [
+          { x: 0.59, y: 0.25, r: 0.10, color: [255, 214, 140], phase: 0.2 },
+          { x: 0.62, y: 0.33, r: 0.075, color: [255, 146, 186], phase: 2.0 }
+        ],
+        buildDepth(ctx, w, h) {
+          const bg = ctx.createLinearGradient(0, h * 0.34, 0, h);
+          bg.addColorStop(0.0, '#060606'); bg.addColorStop(0.22, '#282828');
+          bg.addColorStop(0.55, '#8e8e8e'); bg.addColorStop(0.84, '#dedede'); bg.addColorStop(1.0, '#ffffff');
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+          ctx.filter = 'blur(20px)';
+          const m = ctx.createLinearGradient(w * 0.72, 0, w, h * 0.6);
+          m.addColorStop(0, '#5e5e5e'); m.addColorStop(1, '#b8b8b8');
+          ctx.fillStyle = m; ctx.fillRect(w * 0.74, h * 0.02, w * 0.26, h * 0.66);
+
+          const lf = ctx.createRadialGradient(w * 0.14, h * 0.82, w * 0.04, w * 0.15, h * 0.80, w * 0.24);
+          lf.addColorStop(0, 'rgba(255,255,255,0.95)'); lf.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = lf; ctx.fillRect(0, h * 0.52, w * 0.38, h * 0.48);
+          ctx.filter = 'none';
+        }
+      },
+
+      rotunda: {
+        src: './assets/rotunda.jpg?v=hd2',
+        hasCars: false,
+        subtitle: '双层弧形罗马柱圆厅 · 旋转大理石楼梯 · 水晶吊灯',
+        hotspots: [
+          { x: 0.18, y: 0.42, depth: 0.18, label: '✨ 观看海上生日表演秀', target: 'seashow', kind: 'seashow' },
+          { x: 0.25, y: 0.68, depth: 0.34, label: '走出至无边泳池', target: 'pool' },
+          { x: 0.52, y: 0.56, depth: 0.45, label: '前往庭院', target: 'courtyard' }
+        ],
+        waterZones: [
+          [0.08, 0.59, 0.055, 0.055],
+          [0.14, 0.74, 0.06, 0.045]
+        ],
+        firePoints: [{ x: 0.246, y: 0.664, r: 0.020, sparks: true }],
+        twinkles: [
+          { x: 0.638, y: 0.135, r: 0.045 },
+          { x: 0.968, y: 0.138, r: 0.018 }
+        ],
+        fireworks: [
+          { x: 0.22, y: 0.28, r: 0.11, color: [255, 214, 140], phase: 0.0 },
+          { x: 0.25, y: 0.37, r: 0.08, color: [255, 146, 188], phase: 1.7 }
+        ],
+        buildDepth(ctx, w, h) {
+          ctx.fillStyle = '#0e0e0e'; ctx.fillRect(0, 0, w, h);
+          ctx.filter = 'blur(22px)';
+          const floor = ctx.createLinearGradient(0, h * 0.56, 0, h);
+          floor.addColorStop(0.0, 'rgba(70,70,70,0.0)'); floor.addColorStop(0.35, 'rgba(165,165,165,0.92)'); floor.addColorStop(1.0, 'rgba(255,255,255,1.0)');
+          ctx.fillStyle = floor; ctx.fillRect(w * 0.22, h * 0.54, w * 0.78, h * 0.46);
+          const right = ctx.createLinearGradient(w * 0.46, 0, w, 0);
+          right.addColorStop(0.0, 'rgba(90,90,90,0.0)'); right.addColorStop(0.35, 'rgba(130,130,130,0.88)'); right.addColorStop(1.0, 'rgba(235,235,235,0.96)');
+          ctx.fillStyle = right; ctx.fillRect(w * 0.46, 0, w * 0.54, h);
+          ctx.filter = 'none';
+        }
+      }
+    };
+
+    const MOODS = {
+      sunset:   { tint: [1.0, 1.0, 1.0],    exp: 1.00, sat: 1.03, warmBoost: 0.00, night: 0.0 },
+      bluehour: { tint: [0.80, 0.89, 1.14], exp: 0.86, sat: 1.12, warmBoost: 0.36, night: 0.45 },
+      night:    { tint: [0.58, 0.69, 1.06], exp: 0.68, sat: 1.16, warmBoost: 0.72, night: 0.92 },
+      warm:     { tint: [1.08, 0.98, 0.89], exp: 1.04, sat: 1.08, warmBoost: 0.14, night: 0.0 }
+    };
+
+    // =========================================================================
+    // 2. WEBGL2 2.5D RELIEF PARALLAX + BICUBIC CAS + SEAMLESS 10-CAR REVEAL SHADER
+    // =========================================================================
+    const glCanvas = document.getElementById('gl-canvas');
+    const seaCanvas = document.getElementById('seashow-canvas');
+    const fxCanvas = document.getElementById('fx-canvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    const gl = glCanvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' })
+            || glCanvas.getContext('webgl', { antialias: true, alpha: false });
+
+    const vsSrc = `
+      attribute vec2 aPos;
+      varying vec2 vUv;
+      void main() {
+        vUv = aPos * 0.5 + 0.5;
+        gl_Position = vec4(aPos, 0.0, 1.0);
+      }
+    `;
+
+    const fsSrc = `
+      precision highp float;
+      varying vec2 vUv;
+
+      uniform sampler2D uImgA;
+      uniform sampler2D uDepthA;
+      uniform sampler2D uClearA;
+      uniform sampler2D uMaskA;
+      uniform sampler2D uImgB;
+      uniform sampler2D uDepthB;
+      uniform sampler2D uClearB;
+      uniform sampler2D uMaskB;
+
+      uniform float uHasCarsA;
+      uniform float uHasCarsB;
+      uniform float uCarRevealed[10];
+
+      uniform float uBlend;
+      uniform float uTime;
+      uniform vec2 uParallax;
+      uniform float uZoom;
+      uniform float uDepthScale;
+      uniform vec2 uImgAspect;
+      uniform vec2 uPanOffset;
+      uniform vec3 uMoodTint;
+      uniform float uMoodExp;
+      uniform float uMoodSat;
+      uniform float uWarmBoost;
+      uniform float uFxEnabled;
+      uniform float uSharpness;
+      uniform vec2 uTexSizeA;
+      uniform vec2 uTexSizeB;
+      uniform vec4 uWater0;
+      uniform vec4 uWater1;
+      uniform vec4 uFire0;
+
+      vec2 coverUv(vec2 uv, float zoom) {
+        vec2 c = (uv - 0.5) / zoom;
+        c *= uImgAspect;
+        return c + 0.5 + uPanOffset;
+      }
+
+      vec2 reliefParallax(sampler2D depthTex, vec2 uv, vec2 shift) {
+        vec2 curUv = uv;
+        float prevDepth = 0.0;
+        float layerStep = 1.0 / 8.0;
+        vec2 deltaUv = shift * layerStep;
+        float curLayer = 1.0;
+
+        for (int i = 0; i < 8; i++) {
+          float d = texture2D(depthTex, clamp(curUv, 0.002, 0.998)).r;
+          if (d >= curLayer) {
+            float after = d - curLayer;
+            float before = prevDepth - (curLayer + layerStep);
+            float w = clamp(after / max(0.0001, after - before), 0.0, 1.0);
+            return clamp(curUv + deltaUv * w, 0.002, 0.998);
+          }
+          prevDepth = d;
+          curUv -= deltaUv;
+          curLayer -= layerStep;
+        }
+        return clamp(curUv, 0.002, 0.998);
+      }
+
+      vec3 sampleSharpCAS(sampler2D tex, vec2 uv, vec2 texSize, float sharpAmt) {
+        vec2 inv = 1.0 / max(texSize, vec2(1.0));
+        vec2 pos = uv * texSize;
+        vec2 tc1 = floor(pos - 0.5) + 0.5;
+        vec2 f = pos - tc1;
+        vec2 f2 = f * f;
+        vec2 f3 = f2 * f;
+
+        vec2 w0 = f2 - 0.5 * (f3 + f);
+        vec2 w1 = 1.5 * f3 - 2.5 * f2 + 1.0;
+        vec2 w3 = 0.5 * (f3 - f2);
+        vec2 w2 = 1.0 - w0 - w1 - w3;
+
+        vec2 w12 = w1 + w2;
+        vec2 tc0 = (tc1 - 1.0) * inv;
+        vec2 tc3 = (tc1 + 2.0) * inv;
+        vec2 tc12 = (tc1 + w2 / max(w12, vec2(0.0001))) * inv;
+
+        vec3 bicubic =
+          texture2D(tex, clamp(vec2(tc12.x, tc0.y), 0.001, 0.999)).rgb * (w12.x * w0.y) +
+          texture2D(tex, clamp(vec2(tc0.x, tc12.y), 0.001, 0.999)).rgb * (w0.x * w12.y) +
+          texture2D(tex, clamp(vec2(tc12.x, tc12.y), 0.001, 0.999)).rgb * (w12.x * w12.y) +
+          texture2D(tex, clamp(vec2(tc3.x, tc12.y), 0.001, 0.999)).rgb * (w3.x * w12.y) +
+          texture2D(tex, clamp(vec2(tc12.x, tc3.y), 0.001, 0.999)).rgb * (w12.x * w3.y);
+        float wSum = w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y;
+        vec3 e = clamp(bicubic / max(wSum, 0.001), 0.0, 1.0);
+
+        if (sharpAmt <= 0.001) return e;
+
+        vec3 b = texture2D(tex, clamp(uv + vec2(0.0, -inv.y), 0.001, 0.999)).rgb;
+        vec3 d = texture2D(tex, clamp(uv + vec2(-inv.x, 0.0), 0.001, 0.999)).rgb;
+        vec3 fC = texture2D(tex, clamp(uv + vec2(inv.x, 0.0), 0.001, 0.999)).rgb;
+        vec3 h = texture2D(tex, clamp(uv + vec2(0.0, inv.y), 0.001, 0.999)).rgb;
+
+        vec3 mn = min(min(min(d, e), min(fC, b)), h);
+        vec3 mx = max(max(max(d, e), max(fC, b)), h);
+        vec3 amp = sqrt(clamp(min(mn, 1.0 - mx) / max(mx, vec3(0.001)), 0.0, 1.0));
+        vec3 w = -amp * mix(0.0, 0.21, sharpAmt);
+        return clamp((b * w + d * w + fC * w + h * w + e) / (1.0 + 4.0 * w), 0.0, 1.0);
+      }
+
+      float ellipseMask(vec2 uv, vec4 z) {
+        if (z.z <= 0.001) return 0.0;
+        vec2 d = (uv - z.xy) / z.zw;
+        return smoothstep(1.0, 0.25, dot(d, d));
+      }
+
+      vec3 sampleLivingPlate(sampler2D imgTex, sampler2D depthTex, sampler2D clearTex, sampler2D maskTex, float hasCars, vec2 texSize, vec2 uv, vec2 pShift, float fxOn) {
+        vec2 pUv = reliefParallax(depthTex, uv, pShift);
+        float wMask = max(ellipseMask(pUv, uWater0), ellipseMask(pUv, uWater1)) * fxOn;
+        vec2 sampleUv = pUv;
+        float waterGlint = 0.0;
+        if (wMask > 0.005) {
+          float r1 = sin(pUv.y * 195.0 - uTime * 2.6 + pUv.x * 38.0);
+          float r2 = cos(pUv.x * 135.0 + uTime * 1.9 - pUv.y * 55.0);
+          float r3 = sin((pUv.x + pUv.y) * 280.0 + uTime * 3.4);
+          sampleUv.x += (r1 * 0.0011 + r2 * 0.0008) * wMask;
+          sampleUv.y += (r2 * 0.0006 + r3 * 0.0003) * wMask;
+          waterGlint = pow(max(0.0, r1 * r2 * 0.5 + 0.5), 9.0) * 0.14 * wMask;
+        }
+
+        vec2 clampedUv = clamp(sampleUv, 0.001, 0.999);
+        vec3 col;
+
+        // Pristine Base-Plate Compositing:
+        // Start from 100% spotless empty travertine (clearTex) so ZERO car outlines or
+        // shadow ghosts EVER appear on the stone! Composite ONLY opened cars pixel-accurately!
+        if (hasCars > 0.5) {
+          col = sampleSharpCAS(clearTex, clampedUv, texSize, uSharpness);
+          vec3 mVal = texture2D(maskTex, clampedUv).rgb;
+          float carAlpha = mVal.g;
+          if (carAlpha > 0.004) {
+            int cid = int(floor(mVal.r * 255.0 / 16.0 + 0.5)) - 1;
+            float rev = 0.0;
+            for (int k = 0; k < 10; k++) {
+              if (k == cid) rev = uCarRevealed[k];
+            }
+            if (rev > 0.004) {
+              vec3 carCol = sampleSharpCAS(imgTex, clampedUv, texSize, uSharpness);
+              col = mix(col, carCol, carAlpha * rev);
+            }
+          }
+        } else {
+          col = sampleSharpCAS(imgTex, clampedUv, texSize, uSharpness);
+        }
+
+        float lum = dot(col, vec3(0.299, 0.587, 0.114));
+        col += vec3(1.0, 0.88, 0.68) * waterGlint * smoothstep(0.28, 0.72, lum);
+
+        if (uFire0.w > 0.5 && fxOn > 0.5) {
+          float fd = length((pUv - uFire0.xy) * vec2(1.77, 1.0));
+          float fGlow = exp(-fd / max(0.005, uFire0.z * 2.4));
+          float flick = 0.85 + 0.25 * sin(uTime * 11.3) + 0.15 * cos(uTime * 19.7);
+          col += vec3(1.0, 0.52, 0.14) * fGlow * 0.22 * flick;
+        }
+        return col;
+      }
+
+      void main() {
+        vec2 baseUv = vec2(vUv.x, 1.0 - vUv.y);
+        float warpZoom = uZoom + sin(uBlend * 3.14159) * 0.14;
+        vec2 uv = coverUv(baseUv, warpZoom);
+        vec2 pShift = uParallax * 0.032 * uDepthScale;
+
+        vec3 colA = sampleLivingPlate(uImgA, uDepthA, uClearA, uMaskA, uHasCarsA, uTexSizeA, uv, pShift, uFxEnabled);
+        vec3 col = colA;
+        if (uBlend > 0.001) {
+          vec3 colB = sampleLivingPlate(uImgB, uDepthB, uClearB, uMaskB, uHasCarsB, uTexSizeB, uv, pShift, uFxEnabled);
+          col = mix(colA, colB, smoothstep(0.0, 1.0, uBlend));
+        }
+
+        float warmKey = smoothstep(0.18, 0.65, col.r - col.b * 0.82) * smoothstep(0.32, 0.78, col.r);
+        float aquaKey = smoothstep(0.08, 0.42, col.g - col.r * 0.85) * smoothstep(0.25, 0.65, col.b);
+        float keepLight = clamp(warmKey * 1.15 + aquaKey * 0.65, 0.0, 1.0);
+
+        vec3 graded = col * uMoodTint * uMoodExp;
+        vec3 warmPop = col * vec3(1.16, 1.03, 0.86) * (1.0 + uWarmBoost * 0.35);
+        col = mix(graded, warmPop, keepLight * clamp(uWarmBoost * 1.35, 0.0, 0.92));
+
+        float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        col = mix(vec3(l), col, uMoodSat);
+        float vig = 1.0 - dot((vUv - 0.5) * 1.15, (vUv - 0.5) * 1.15) * 0.24;
+        col *= clamp(vig, 0.74, 1.0);
+
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      }
+    `;
+
+    function compileShader(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      return s;
+    }
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const aPos = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+    const U = {};
+    ['uImgA', 'uDepthA', 'uClearA', 'uMaskA', 'uImgB', 'uDepthB', 'uClearB', 'uMaskB',
+     'uHasCarsA', 'uHasCarsB', 'uCarRevealed', 'uBlend', 'uTime', 'uParallax', 'uZoom',
+     'uDepthScale', 'uImgAspect', 'uPanOffset', 'uMoodTint', 'uMoodExp', 'uMoodSat', 'uWarmBoost',
+     'uFxEnabled', 'uSharpness', 'uTexSizeA', 'uTexSizeB', 'uWater0', 'uWater1', 'uFire0'
+    ].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+
+    function uploadGLTexture(source, nearest = false) {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const filt = nearest ? gl.NEAREST : gl.LINEAR;
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filt);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filt);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      return tex;
+    }
+
+    function createDepthTexture(viewDef) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 288;
+      viewDef.buildDepth(c.getContext('2d'), 512, 288);
+      return uploadGLTexture(c);
+    }
+
+    const dummyTex = (() => {
+      const c = document.createElement('canvas'); c.width = 2; c.height = 2;
+      return uploadGLTexture(c, true);
+    })();
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    const textures = {};
+    let imgNaturalRatio = 16 / 9;
+
+    Promise.all(Object.entries(VIEWS).map(async ([key, def]) => {
+      const tasks = [loadImage(def.src)];
+      if (def.hasCars) {
+        tasks.push(loadImage(def.clearSrc), loadImage(def.maskSrc));
+      }
+      const res = await Promise.all(tasks);
+      const mainImg = res[0];
+      if (key === 'hero') imgNaturalRatio = mainImg.naturalWidth / mainImg.naturalHeight;
+      textures[key] = {
+        img: uploadGLTexture(mainImg),
+        depth: createDepthTexture(def),
+        clear: def.hasCars ? uploadGLTexture(res[1]) : dummyTex,
+        mask: def.hasCars ? uploadGLTexture(res[2], true) : dummyTex,
+        hasCars: !!def.hasCars,
+        width: mainImg.naturalWidth,
+        height: mainImg.naturalHeight
+      };
+    })).then(() => {
+      renderHotspots();
+      setTimeout(() => document.getElementById('loader').classList.add('hidden'), 240);
+    }).catch((err) => {
+      console.error('Asset load error:', err);
+      document.getElementById('loader').classList.add('hidden');
+    });
+
+    // =========================================================================
+    // 3. INITIALIZE INTERACTIVE SUBSYSTEMS (AUDIO, PHOTOS, SEA SHOW, GIFT BOXES, GESTURES)
+    // =========================================================================
+    const audio = new SoundEngine();
+    const unlockAudioOnce = () => {
+      audio.ensureContext();
+      window.removeEventListener('pointerdown', unlockAudioOnce);
+      window.removeEventListener('touchstart', unlockAudioOnce);
+    };
+    window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
+    window.addEventListener('touchstart', unlockAudioOnce, { passive: true });
+
+    const photoManager = new PhotoGalleryManager(43, '宝哥', () => {
+      if (seaShow) seaShow.syncPhotos();
+    });
+    const seaShow = new SeaShowEngine(seaCanvas, photoManager, audio);
+
+    let currentView = 'hero';
+    let nextView = 'hero';
+    let blend = 0.0;
+    let transitioning = false;
+    let currentMood = 'sunset';
+    let moodCur = { tint: [1, 1, 1], exp: 1, sat: 1.03, warmBoost: 0, night: 0 };
+    let fxEnabled = true, pinsEnabled = true, glideEnabled = true;
+    let depthScale = 1.0, sharpness = 0.72;
+    let targetPx = 0, targetPy = 0, curPx = 0, curPy = 0;
+    let targetZoom = 1.02, curZoom = 1.02;
+    let dragOffX = 0, dragOffY = 0;
+    let targetPanX = 0, targetPanY = 0, curPanX = 0, curPanY = 0;
+    let finaleFireworkBoost = 0;
+
+    function getPanLimits(zoomVal = curZoom) {
+      const halfW = (0.5 * aspectScale[0]) / Math.max(1.0, zoomVal);
+      const halfH = (0.5 * aspectScale[1]) / Math.max(1.0, zoomVal);
+      return {
+        maxX: Math.max(0, 0.5 - halfW - 0.012),
+        maxY: Math.max(0, 0.5 - halfH - 0.010)
+      };
+    }
+
+    function applyViewFraming(key, instant = false) {
+      const isPortrait = aspectScale[0] < 0.78;
+      const isShortLandscape = aspectScale[1] < 0.90 && window.innerHeight <= 520;
+      const isCarView = (key === 'hero' || key === 'courtyard');
+
+      if (key === 'seashow') {
+        targetZoom = 1.02;
+      } else if (isPortrait && isCarView) {
+        targetZoom = 1.10;
+      } else {
+        targetZoom = 1.03;
+      }
+
+      const lim = getPanLimits(targetZoom);
+      if (isPortrait && key === 'courtyard') {
+        targetPanX = Math.min(lim.maxX, 0.08);
+        targetPanY = Math.min(lim.maxY, 0.036);
+      } else if (isPortrait && key === 'hero') {
+        targetPanX = Math.min(lim.maxX, 0.21);
+        targetPanY = Math.min(lim.maxY, 0.036);
+      } else if (isShortLandscape && isCarView) {
+        targetPanX = 0;
+        targetPanY = Math.min(lim.maxY, 0.118);
+      } else {
+        targetPanX = 0;
+        targetPanY = 0;
+      }
+
+      if (instant) {
+        curPanX = targetPanX;
+        curPanY = targetPanY;
+        curZoom = targetZoom;
+      }
+    }
+
+    // Gift Box + 3D Supercar Showcase System
+    const giftCounterEl = document.getElementById('gift-counter');
+    const finaleBannerEl = document.getElementById('finale-banner');
+
+    const giftSystem = new GiftBoxCarSystem({
+      overlayEl: document.getElementById('gift-boxes-layer'),
+      modalEl: document.getElementById('car-modal'),
+      canvasEl: document.getElementById('car-showcase-canvas'),
+      zhNameEl: document.getElementById('car-name-zh'),
+      enNameEl: document.getElementById('car-name-en'),
+      giftIndexEl: document.getElementById('pv-gift-index'),
+      audio,
+      onStateUpdate: (openedCount, total) => {
+        giftCounterEl.textContent = openedCount === total ? `✨ 座驾已齐 ${total}/${total}` : `🎁 礼盒 ${openedCount}/${total}`;
+      },
+      onAllOpened: () => {
+        // All 10 cars parked! Pull back smoothly to grand panoramic hero view + celebration!
+        audio.playAllOpenedFinale();
+        finaleFireworkBoost = 1.0;
+        if (currentView !== 'hero') switchView('hero', true);
+        dragOffX = 0; dragOffY = 0;
+        targetPx = 0; targetPy = 0;
+        targetZoom = 1.00;
+        finaleBannerEl.classList.add('show');
+        setTimeout(() => finaleBannerEl.classList.remove('show'), 4800);
+      }
+    });
+
+    // Close car showcase via button or backdrop tap
+    document.getElementById('btn-car-close').addEventListener('click', (e) => {
+      e.stopPropagation();
+      giftSystem.closeShowcase();
+    });
+    document.getElementById('car-modal').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) giftSystem.closeShowcase();
+    });
+
+    // Sea Show & Outer Mood UI Sync
+    const seaControlsEl = document.getElementById('seashow-controls');
+    const outerMoodBarEl = document.getElementById('outer-mood-bar');
+    const photoNavEl = document.getElementById('photo-nav-bar');
+    const btnSeaCake = document.getElementById('btn-sea-cake');
+    const btnSeaText = document.getElementById('btn-sea-text');
+    const brandTitleEl = document.getElementById('brand-title');
+    const brandEyebrowEl = document.getElementById('brand-eyebrow');
+    const cornerHintEl = document.getElementById('corner-hint');
+
+    seaShow.onModeChange = (mode) => {
+      btnSeaCake.classList.toggle('active', mode === 'cake');
+      btnSeaText.classList.toggle('active', mode === 'text');
+      updateCornerHint();
+    };
+    seaShow.onZoomPhotoChange = (idx) => {
+      photoNavEl.classList.toggle('show', idx >= 0 && currentView === 'seashow');
+      seaControlsEl.classList.toggle('show', idx < 0 && currentView === 'seashow');
+    };
+
+    btnSeaCake.addEventListener('click', () => seaShow.setMode('cake'));
+    btnSeaText.addEventListener('click', () => seaShow.setMode('text'));
+    document.getElementById('btn-sea-random-photo').addEventListener('click', () => {
+      const idx = Math.floor(Math.random() * photoManager.items.length);
+      seaShow.openPhoto(idx);
+    });
+    document.getElementById('btn-photo-prev').addEventListener('click', () => seaShow.stepPhoto(-1));
+    document.getElementById('btn-photo-next').addEventListener('click', () => seaShow.stepPhoto(1));
+    document.getElementById('btn-photo-close').addEventListener('click', () => seaShow.closeZoomedPhoto());
+
+    // MediaPipe Hands Gesture Controller + Draggable Top-Left Camera PiP + Button Reticle Click!
+    const btnGesture = document.getElementById('btn-gesture');
+    const gesturePip = document.getElementById('gesture-pip');
+    const handCursorEl = document.getElementById('hand-cursor');
+    const btnPipMin = document.getElementById('btn-pip-min');
+    let pipUserMoved = false;
+    let hoveredGestureBtn = null;
+    let photoOpenedByPinch = false;
+
+    function positionPipTopLeft() {
+      if (pipUserMoved) {
+        clampPipInsideViewport();
+        return;
+      }
+      const brandRect = document.querySelector('.brand-card')?.getBoundingClientRect();
+      const leftPx = brandRect ? Math.max(8, Math.round(brandRect.left)) : 12;
+      const topPx = brandRect ? Math.round(brandRect.bottom + 8) : 64;
+      gesturePip.style.left = `${leftPx}px`;
+      gesturePip.style.top = `${topPx}px`;
+      gesturePip.style.right = 'auto';
+      gesturePip.style.bottom = 'auto';
+      clampPipInsideViewport();
+    }
+
+    function clampPipInsideViewport() {
+      if (!gesturePip.classList.contains('active')) return;
+      const rect = gesturePip.getBoundingClientRect();
+      const w = rect.width || 116;
+      const h = rect.height || 100;
+      const curL = parseFloat(gesturePip.style.left) || rect.left;
+      const curT = parseFloat(gesturePip.style.top) || rect.top;
+      const clampedL = Math.max(6, Math.min(window.innerWidth - w - 6, curL));
+      const clampedT = Math.max(6, Math.min(window.innerHeight - h - 6, curT));
+      gesturePip.style.left = `${clampedL}px`;
+      gesturePip.style.top = `${clampedT}px`;
+    }
+
+    // Smooth touch + mouse drag for #gesture-pip
+    (() => {
+      let pipDragId = null, startX = 0, startY = 0, origL = 0, origT = 0;
+      gesturePip.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.pip-min-btn')) return;
+        e.stopPropagation();
+        pipDragId = e.pointerId;
+        const r = gesturePip.getBoundingClientRect();
+        startX = e.clientX;
+        startY = e.clientY;
+        origL = r.left;
+        origT = r.top;
+        gesturePip.classList.add('dragging');
+        gesturePip.setPointerCapture?.(e.pointerId);
+      });
+      gesturePip.addEventListener('pointermove', (e) => {
+        if (pipDragId !== e.pointerId) return;
+        e.stopPropagation();
+        const r = gesturePip.getBoundingClientRect();
+        const nextL = Math.max(6, Math.min(window.innerWidth - r.width - 6, origL + (e.clientX - startX)));
+        const nextT = Math.max(6, Math.min(window.innerHeight - r.height - 6, origT + (e.clientY - startY)));
+        gesturePip.style.left = `${nextL}px`;
+        gesturePip.style.top = `${nextT}px`;
+        gesturePip.style.right = 'auto';
+        gesturePip.style.bottom = 'auto';
+        pipUserMoved = true;
+      });
+      const stopPipDrag = (e) => {
+        if (pipDragId !== e.pointerId) return;
+        e.stopPropagation();
+        pipDragId = null;
+        gesturePip.classList.remove('dragging');
+      };
+      gesturePip.addEventListener('pointerup', stopPipDrag);
+      gesturePip.addEventListener('pointercancel', stopPipDrag);
+
+      btnPipMin.addEventListener('click', (e) => {
+        e.stopPropagation();
+        audio.playClick();
+        const min = gesturePip.classList.toggle('minimized');
+        btnPipMin.textContent = min ? '+' : '−';
+        clampPipInsideViewport();
+      });
+    })();
+
+    // Hit-test any interactive button under the luminous gesture reticle (with 10px halo tolerance!)
+    const GESTURE_CLICKABLE_SELECTOR = 'button, .pill-btn, .mood-chip, .icon-btn, .hotspot, .sea-mini-btn, .car-close-btn, .cfg-btn, label.cfg-btn, a.cfg-btn, .pan-edge-pill';
+    function findGestureTargetButton(nx, ny) {
+      const px = nx * window.innerWidth;
+      const py = ny * window.innerHeight;
+      const probes = [
+        [px, py],
+        [px - 10, py], [px + 10, py],
+        [px, py - 10], [px, py + 10]
+      ];
+      for (const [qx, qy] of probes) {
+        if (qx < 0 || qy < 0 || qx > window.innerWidth || qy > window.innerHeight) continue;
+        const stack = document.elementsFromPoint(qx, qy);
+        for (const el of stack) {
+          if (el === handCursorEl || el.id === 'stage' || el.tagName === 'CANVAS') continue;
+          const btn = el.closest(GESTURE_CLICKABLE_SELECTOR);
+          if (!btn || btn.disabled) continue;
+          if (btn.classList.contains('gift-box-btn')) continue; // Gift boxes handled separately with magnet radius
+          const cs = getComputedStyle(btn);
+          if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.08 || cs.pointerEvents === 'none') continue;
+          return btn;
+        }
+      }
+      return null;
+    }
+
+    function setHoveredGestureButton(btn) {
+      if (hoveredGestureBtn === btn) return;
+      if (hoveredGestureBtn) hoveredGestureBtn.classList.remove('gesture-hover');
+      hoveredGestureBtn = btn;
+      if (hoveredGestureBtn) hoveredGestureBtn.classList.add('gesture-hover');
+      handCursorEl.classList.toggle('on-target', !!hoveredGestureBtn);
+    }
+
+    const gestures = new GestureController({
+      videoEl: document.getElementById('gesture-video'),
+      overlayCanvasEl: document.getElementById('gesture-skeleton'),
+      cursorEl: handCursorEl,
+      statusEl: document.getElementById('gesture-status'),
+      onStateChange: ({ active, loading }) => {
+        gesturePip.classList.toggle('active', active);
+        btnGesture.classList.toggle('gesture-on', active);
+        btnGesture.innerHTML = loading ? '⏳ <span>启动中</span>' : active ? '🖐 <span>关闭手势</span>' : '🖐 <span>开启手势</span>';
+        if (active) {
+          requestAnimationFrame(() => positionPipTopLeft());
+          showToast('手势已开启：✊蛋糕 · 🖐绽放 · ✌️双指环视 · 👌捏合点击/按住放大', 3800);
+        } else {
+          setHoveredGestureButton(null);
+          photoOpenedByPinch = false;
+        }
+        updateCornerHint();
+      },
+      onFallback: (msg) => {
+        showToast(msg, 4200);
+        updateCornerHint();
+      },
+      onCursorMove: (nx, ny) => {
+        // 1) Check if reticle hovers over any clickable HUD/modal button
+        const btn = findGestureTargetButton(nx, ny);
+        setHoveredGestureButton(btn);
+        if (btn) {
+          seaShow.hoveredPhotoIdx = -1;
+          giftSystem.highlightBoxNear(-1, -1);
+          return;
+        }
+        // 2) Otherwise highlight nearest Sea Show photo or Courtyard Gift Box
+        if (currentView === 'seashow' && seaShow.zoomedPhotoIdx < 0) {
+          seaShow.hoveredPhotoIdx = seaShow.pickPhotoNear(nx, ny, 0.14);
+        } else if ((currentView === 'hero' || currentView === 'courtyard') && giftSystem.activeCarId < 0) {
+          const hitBox = giftSystem.highlightBoxNear(nx, ny);
+          handCursorEl.classList.toggle('on-target', hitBox >= 0);
+        }
+      },
+      onWave: (delta) => {
+        if (giftSystem.activeCarId >= 0) {
+          giftSystem.rotateByWave(delta);
+        } else if (currentView === 'seashow') {
+          dragOffX = Math.max(-1.25, Math.min(1.25, dragOffX + delta * 1.15));
+          targetPx = dragOffX;
+          seaShow.panBy(delta * 1.45);
+        } else {
+          const lim = getPanLimits(targetZoom);
+          if (lim.maxX > 0.04) {
+            targetPanX = Math.max(-lim.maxX, Math.min(lim.maxX, targetPanX + delta * 0.26));
+          }
+          dragOffX = Math.max(-1.25, Math.min(1.25, dragOffX + delta * 1.45));
+          targetPx = dragOffX;
+        }
+      },
+      onGesture: (type, cx, cy) => {
+        // Pinch Release -> smoothly restore photo opened by pinch!
+        if (type === 'pinch_end') {
+          if (photoOpenedByPinch && currentView === 'seashow' && seaShow.zoomedPhotoIdx >= 0) {
+            seaShow.closeZoomedPhoto();
+          }
+          photoOpenedByPinch = false;
+          return;
+        }
+
+        // Pinch Start -> 1st priority: Click aimed button!
+        if (type === 'pinch_start') {
+          const targetBtn = hoveredGestureBtn || findGestureTargetButton(cx, cy);
+          if (targetBtn) {
+            targetBtn.classList.add('gesture-clicked');
+            setTimeout(() => targetBtn.classList.remove('gesture-clicked'), 180);
+            targetBtn.click();
+            return;
+          }
+        }
+
+        if (giftSystem.activeCarId >= 0) {
+          if (type === 'fist') giftSystem.closeShowcase();
+          return;
+        }
+
+        if (currentView === 'seashow') {
+          if (type === 'fist') {
+            photoOpenedByPinch = false;
+            if (seaShow.zoomedPhotoIdx >= 0) seaShow.closeZoomedPhoto();
+            seaShow.setMode('cake');
+          } else if (type === 'open') {
+            photoOpenedByPinch = false;
+            if (seaShow.zoomedPhotoIdx >= 0) seaShow.closeZoomedPhoto();
+            seaShow.setMode('text');
+          } else if (type === 'pinch_start') {
+            const picked = seaShow.pinchSelectPhoto(cx, cy);
+            if (picked >= 0) photoOpenedByPinch = true;
+          }
+        } else if (currentView === 'hero' || currentView === 'courtyard') {
+          if (type === 'pinch_start') {
+            const boxId = giftSystem.pickUnopenedBoxNear(cx, cy, 130);
+            if (boxId >= 0) giftSystem.openGiftBox(boxId);
+          }
+        }
+      }
+    });
+
+    // Camera triggered DIRECTLY inside click handler!
+    btnGesture.addEventListener('click', () => {
+      audio.playClick();
+      gestures.toggleFromUserClick();
+    });
+
+    // Music Scene & Mute Controls (All 3 scenes play "Happy Birthday to You" in distinct arrangements!)
+    const musicLabelMap = { villa: '生日快乐·钢琴', seashow: '生日快乐·八音盒', night: '生日快乐·爵士' };
+    const btnMusic = document.getElementById('btn-music');
+    const musicLabelEl = document.getElementById('music-label');
+    const btnMute = document.getElementById('btn-mute');
+    audio.onStateChange = ({ muted, scene }) => {
+      musicLabelEl.textContent = musicLabelMap[scene] || '生日快乐·钢琴';
+      btnMute.textContent = muted ? '🔇' : '🔊';
+      btnMute.classList.toggle('active', !muted);
+    };
+    btnMusic.addEventListener('click', () => {
+      const next = audio.cycleScene();
+      showToast(`生日快乐歌已切换：${musicLabelMap[next]}`);
+    });
+    btnMute.addEventListener('click', () => audio.toggleMute());
+
+    // =========================================================================
+    // 4. VIEW SWITCHING, HOTSPOTS & DUAL TOUCH/MOUSE PARALLAX + PINCH ZOOM
+    // =========================================================================
+    const hotspotsEl = document.getElementById('hotspots');
+    let activeHotspotEls = [];
+
+    function updateHeaderAndModeUI(key) {
+      const isSea = key === 'seashow';
+      seaShow.setActive(isSea);
+      seaControlsEl.classList.toggle('show', isSea && seaShow.zoomedPhotoIdx < 0);
+      outerMoodBarEl.classList.toggle('hidden', isSea);
+      photoNavEl.classList.toggle('show', isSea && seaShow.zoomedPhotoIdx >= 0);
+      giftCounterEl.style.display = (key === 'hero' || key === 'courtyard') ? 'inline-flex' : 'none';
+
+      const rec = photoManager.recipient;
+      const subEl = document.getElementById('view-subtitle');
+      if (isSea) {
+        brandEyebrowEl.textContent = `${rec}的生日夜`;
+        brandTitleEl.textContent = 'Happy Birthday';
+        brandTitleEl.classList.add('aurora-script');
+        subEl.textContent = '';
+        subEl.style.display = 'none';
+      } else {
+        brandEyebrowEl.textContent = `${rec}的生日夜 · CHÂTEAU SOLIS`;
+        brandTitleEl.textContent = `${rec}，生日快乐`;
+        brandTitleEl.classList.remove('aurora-script');
+        subEl.style.display = '';
+        subEl.textContent = VIEWS[key].subtitle;
+      }
+      updateCornerHint();
+    }
+
+    function updateCornerHint() {
+      if (gestures.active) {
+        cornerHintEl.textContent = currentView === 'seashow'
+          ? '✊蛋糕 · 🖐绽放 · 👌按住放大/松开还原 · ✌️双指环视 · 捏合点按钮'
+          : '👌捏合开礼盒/点按钮 · ✊停回庭院 · ✌️双指左右环视';
+      } else {
+        cornerHintEl.textContent = currentView === 'seashow'
+          ? '点蛋糕绽放/聚拢 · 点照片放大 · 左右滑动环视 · 双指缩放'
+          : (currentView === 'hero' || currentView === 'courtyard')
+            ? '点击庭院开启礼盒 · 左右滑动环视 · 双指缩放'
+            : '左右滑动环视 · 双指/滚轮缩放 · 点击空间锚点切换';
+      }
+    }
+
+    function switchView(key, silent = false) {
+      if (!VIEWS[key] || (key === currentView && !transitioning) || (transitioning && key === nextView)) return;
+      if (!silent) audio.playClick();
+      nextView = key;
+      transitioning = true;
+      blend = 0.0;
+      dragOffX = 0; dragOffY = 0;
+      targetPx = 0; targetPy = 0;
+      applyViewFraming(key, false);
+      document.querySelectorAll('#view-buttons .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.view === key));
+      renderHotspots(key);
+      updateHeaderAndModeUI(key);
+
+      // Auto-adapt ambient music scene smoothly
+      if (key === 'seashow') audio.setScene('seashow');
+      else if (audio.scene === 'seashow') audio.setScene('villa');
+    }
+
+    // Side-pan pill click handlers for portrait panorama browsing of all 10 gift boxes
+    const panLeftPill = document.getElementById('pan-left-pill');
+    const panRightPill = document.getElementById('pan-right-pill');
+    panLeftPill.addEventListener('click', (e) => {
+      e.stopPropagation();
+      audio.playClick();
+      const lim = getPanLimits(targetZoom);
+      targetPanX = Math.max(-lim.maxX, targetPanX - Math.max(0.18, aspectScale[0] * 0.72));
+    });
+    panRightPill.addEventListener('click', (e) => {
+      e.stopPropagation();
+      audio.playClick();
+      const lim = getPanLimits(targetZoom);
+      targetPanX = Math.min(lim.maxX, targetPanX + Math.max(0.18, aspectScale[0] * 0.72));
+    });
+
+    function renderHotspots(viewKey = currentView) {
+      hotspotsEl.innerHTML = '';
+      activeHotspotEls = [];
+      (VIEWS[viewKey].hotspots || []).forEach((h) => {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'hotspot' + (h.kind === 'seashow' ? ' seashow-pin' : '');
+        el.innerHTML = `<span class="hotspot-dot"></span><span>${h.label}</span>`;
+        el.addEventListener('click', (e) => { e.stopPropagation(); switchView(h.target); });
+        hotspotsEl.appendChild(el);
+        activeHotspotEls.push({ el, def: h });
+      });
+    }
+
+    document.getElementById('view-buttons').addEventListener('click', (e) => {
+      const b = e.target.closest('.pill-btn');
+      if (b && b.dataset.view) switchView(b.dataset.view);
+    });
+
+    // Pointer + Multi-Touch Gesture Handling on Main Stage (Drag Pan + Tap Cake/Photo + Two-Finger Pinch Zoom!)
+    const stage = document.getElementById('stage');
+    const activePointers = new Map();
+    let isDragging = false, downX = 0, downY = 0, lastMX = 0, lastMY = 0, totalDrag = 0;
+    let pinchStartDist = 0, pinchStartZoom = 1.02, pinchStartSeaZoom = 1.0;
+
+    stage.addEventListener('pointerdown', (e) => {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 1) {
+        isDragging = true;
+        downX = lastMX = e.clientX;
+        downY = lastMY = e.clientY;
+        totalDrag = 0;
+      } else if (activePointers.size === 2) {
+        isDragging = false;
+        const pts = Array.from(activePointers.values());
+        pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        pinchStartZoom = targetZoom;
+        pinchStartSeaZoom = seaShow.targetZoom;
+      }
+    });
+    // Allow horizontal panorama dragging even when a finger starts on top of a gift box!
+    const giftLayerEl = document.getElementById('gift-boxes-layer');
+    giftLayerEl.addEventListener('pointerdown', (e) => {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 1) {
+        isDragging = true;
+        downX = lastMX = e.clientX;
+        downY = lastMY = e.clientY;
+        totalDrag = 0;
+      }
+    });
+    giftLayerEl.addEventListener('click', (e) => {
+      if (totalDrag > 12) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    window.addEventListener('pointermove', (e) => {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (activePointers.size === 2 && pinchStartDist > 12) {
+        const pts = Array.from(activePointers.values());
+        const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        const factor = d / pinchStartDist;
+        if (currentView === 'seashow') {
+          seaShow.targetZoom = Math.max(0.75, Math.min(1.55, pinchStartSeaZoom * factor));
+        }
+        targetZoom = Math.max(1.0, Math.min(1.75, pinchStartZoom * factor));
+        return;
+      }
+
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;
+      const ny = (e.clientY / window.innerHeight) * 2 - 1;
+
+      if (isDragging) {
+        const dx = e.clientX - lastMX;
+        const dy = e.clientY - lastMY;
+        totalDrag += Math.hypot(dx, dy);
+        lastMX = e.clientX; lastMY = e.clientY;
+
+        // True full-plate panorama pan when 16:9 plate extends beyond screen (e.g. portrait phones!)
+        const lim = getPanLimits(targetZoom);
+        if (lim.maxX > 0.03 && currentView !== 'seashow') {
+          targetPanX = Math.max(-lim.maxX, Math.min(lim.maxX, targetPanX - (dx / window.innerWidth) * aspectScale[0] * 1.25));
+        }
+        if (lim.maxY > 0.025 && currentView !== 'seashow') {
+          targetPanY = Math.max(-lim.maxY, Math.min(lim.maxY, targetPanY - (dy / window.innerHeight) * aspectScale[1] * 1.15));
+        }
+
+        dragOffX = Math.max(-1.3, Math.min(1.3, dragOffX + dx / window.innerWidth * 3.0));
+        dragOffY = Math.max(-1.0, Math.min(1.0, dragOffY + dy / window.innerHeight * 2.4));
+        targetPx = dragOffX;
+        targetPy = dragOffY;
+
+        if (currentView === 'seashow' && seaShow.zoomedPhotoIdx < 0) {
+          seaShow.panBy(dx * 0.0065);
+        }
+      } else if (!IS_MOBILE) {
+        targetPx = dragOffX * 0.5 + nx * 0.72;
+        targetPy = dragOffY * 0.5 + ny * 0.52;
+        if (currentView === 'seashow' && seaShow.zoomedPhotoIdx < 0) {
+          seaShow.hoveredPhotoIdx = seaShow.pickPhotoNear(e.clientX / window.innerWidth, e.clientY / window.innerHeight, 0.08);
+          stage.style.cursor = seaShow.hoveredPhotoIdx >= 0 ? 'pointer' : 'grab';
+        } else {
+          stage.style.cursor = 'grab';
+        }
+      }
+    });
+
+    function onPointerEnd(e) {
+      const wasSingle = activePointers.size === 1 && isDragging;
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) pinchStartDist = 0;
+      if (activePointers.size === 0) isDragging = false;
+
+      // Clean Tap Detection (finger or mouse click without drag!)
+      if (wasSingle && totalDrag < 11 && currentView === 'seashow') {
+        const nx = e.clientX / window.innerWidth;
+        const ny = e.clientY / window.innerHeight;
+        if (seaShow.zoomedPhotoIdx >= 0) {
+          seaShow.closeZoomedPhoto();
+        } else {
+          const hitPhoto = seaShow.pickPhotoNear(nx, ny, 0.09);
+          if (hitPhoto >= 0) {
+            seaShow.openPhoto(hitPhoto);
+          } else if (seaShow.hitTestCenterZone(nx, ny)) {
+            seaShow.toggleMode();
+          }
+        }
+      }
+    }
+    window.addEventListener('pointerup', onPointerEnd);
+    window.addEventListener('pointercancel', onPointerEnd);
+
+    stage.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (currentView === 'seashow') {
+        seaShow.targetZoom = Math.max(0.75, Math.min(1.55, seaShow.targetZoom - e.deltaY * 0.0007));
+      }
+      targetZoom = Math.max(1.0, Math.min(1.75, targetZoom - e.deltaY * 0.0007));
+    }, { passive: false });
+
+    // =========================================================================
+    // 5. CONFIG DRAWER & HUD CONTROLS
+    // =========================================================================
+    const configDrawer = document.getElementById('config-drawer');
+    const btnConfig = document.getElementById('btn-config');
+    function toggleConfig(force) {
+      const open = force !== undefined ? force : !configDrawer.classList.contains('open');
+      configDrawer.classList.toggle('open', open);
+      btnConfig.classList.toggle('active', open);
+    }
+    btnConfig.addEventListener('click', () => { audio.playClick(); toggleConfig(); });
+    document.getElementById('btn-close-config').addEventListener('click', () => { audio.playClick(); toggleConfig(false); });
+
+    // Photo Count Slider & +/- Buttons (Default 43, range 6..80!)
+    const photoSlider = document.getElementById('cfg-photo-slider');
+    const photoCountVal = document.getElementById('cfg-photo-count-val');
+    function applyPhotoCount(n) {
+      photoManager.setCount(n);
+      seaShow.syncPhotos();
+      photoSlider.value = String(photoManager.count);
+      photoCountVal.textContent = `${photoManager.count} 张`;
+      if (currentView === 'seashow') updateHeaderAndModeUI('seashow');
+    }
+    photoSlider.addEventListener('input', (e) => applyPhotoCount(parseInt(e.target.value, 10)));
+    document.getElementById('btn-photo-minus').addEventListener('click', () => { audio.playClick(); applyPhotoCount(photoManager.count - 1); });
+    document.getElementById('btn-photo-plus').addEventListener('click', () => { audio.playClick(); applyPhotoCount(photoManager.count + 1); });
+
+    // Custom Photo Upload
+    document.getElementById('cfg-photo-upload').addEventListener('change', async (e) => {
+      const files = e.target.files;
+      if (!files || !files.length) return;
+      await photoManager.addCustomFiles(files);
+      seaShow.syncPhotos();
+      photoSlider.value = String(photoManager.count);
+      photoCountVal.textContent = `${photoManager.count} 张`;
+      showToast(`已导入 ${files.length} 张照片，共 ${photoManager.count} 张星海照片`);
+      if (currentView === 'seashow') updateHeaderAndModeUI('seashow');
+      e.target.value = '';
+    });
+    document.getElementById('btn-photo-reset').addEventListener('click', () => {
+      audio.playClick();
+      photoManager.clearCustomPhotos();
+      seaShow.syncPhotos();
+      showToast('已恢复默认星海记忆照片');
+    });
+
+    // Recipient Name Edit
+    const recipientInput = document.getElementById('cfg-recipient');
+    document.getElementById('btn-apply-recipient').addEventListener('click', () => {
+      audio.playClick();
+      const name = recipientInput.value.trim() || '宝哥';
+      photoManager.setRecipient(name);
+      seaShow.setRecipient(name);
+      document.title = `${name}，生日快乐 · Château Solis 海景庄园星光盛典`;
+      document.getElementById('finale-title').textContent = `${name}，生日快乐！`;
+      updateHeaderAndModeUI(currentView);
+      showToast(`已更新祝福对象：${name}，生日快乐`);
+    });
+
+    // Mood & Visual Sliders (Synced between Outer Mood Bar & Config Drawer!)
+    function applyMood(moodKey) {
+      if (!MOODS[moodKey]) return;
+      audio.playClick();
+      currentMood = moodKey;
+      document.querySelectorAll('#mood-buttons .cfg-btn, #outer-mood-bar .mood-chip')
+        .forEach(x => x.classList.toggle('active', x.dataset.mood === moodKey));
+    }
+    document.getElementById('mood-buttons').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-mood]');
+      if (b) applyMood(b.dataset.mood);
+    });
+    outerMoodBarEl.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-mood]');
+      if (b) applyMood(b.dataset.mood);
+    });
+    document.getElementById('depth-slider').addEventListener('input', (e) => {
+      depthScale = parseFloat(e.target.value);
+      document.getElementById('cfg-depth-val').textContent = depthScale.toFixed(2);
+    });
+    document.getElementById('sharp-slider').addEventListener('input', (e) => {
+      sharpness = parseFloat(e.target.value);
+      document.getElementById('cfg-sharp-val').textContent = sharpness.toFixed(2);
+    });
+    document.getElementById('btn-fx').addEventListener('click', (e) => {
+      audio.playClick(); fxEnabled = !fxEnabled; e.currentTarget.classList.toggle('active', fxEnabled);
+    });
+    document.getElementById('btn-pins').addEventListener('click', (e) => {
+      audio.playClick(); pinsEnabled = !pinsEnabled;
+      hotspotsEl.style.display = pinsEnabled ? '' : 'none';
+      e.currentTarget.classList.toggle('active', pinsEnabled);
+    });
+    document.getElementById('btn-glide').addEventListener('click', (e) => {
+      audio.playClick(); glideEnabled = !glideEnabled; e.currentTarget.classList.toggle('active', glideEnabled);
+    });
+    document.getElementById('btn-reset-gifts').addEventListener('click', () => {
+      audio.playClick();
+      giftSystem.resetAll();
+      showToast('已重新包装 10 台超跑惊喜礼盒');
+    });
+
+    const hudEl = document.getElementById('hud');
+    const btnHideUI = document.getElementById('btn-hide-ui');
+    function toggleUI() {
+      audio.playClick();
+      const hidden = hudEl.classList.toggle('ui-hidden');
+      document.body.classList.toggle('ui-hidden', hidden);
+      toggleConfig(false);
+      btnHideUI.innerHTML = hidden ? '👁 <span class="btn-label-long">显示界面</span>' : '👁 <span class="btn-label-long">纯净视角</span>';
+    }
+    btnHideUI.addEventListener('click', toggleUI);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'h' || e.key === 'H') toggleUI();
+      if (e.key === 'Escape') {
+        if (giftSystem.activeCarId >= 0) giftSystem.closeShowcase();
+        else if (seaShow.zoomedPhotoIdx >= 0) seaShow.closeZoomedPhoto();
+        else toggleConfig(false);
+      }
+    });
+
+    // =========================================================================
+    // 6. 2D LIVING FX OVERLAY + COHERENT 2.5D PROJECTION + 60FPS RENDER LOOP
+    // =========================================================================
+    let aspectScale = [1, 1];
+    function imgToScreen(ix, iy, depthVal, zoom, px, py) {
+      const w = fxCanvas.width, h = fxCanvas.height;
+      const shiftX = px * 0.036 * depthScale * (depthVal - 0.35);
+      const shiftY = py * 0.036 * depthScale * (depthVal - 0.35);
+      const sx = ((ix - curPanX + shiftX - 0.5) / aspectScale[0]) * zoom + 0.5;
+      const sy = ((iy - curPanY + shiftY - 0.5) / aspectScale[1]) * zoom + 0.5;
+      return [sx * w, sy * h];
+    }
+
+    const fwCount = IS_MOBILE ? 34 : 52;
+    const fwRays = Array.from({ length: fwCount }, (_, i) => {
+      const a = (i / fwCount) * Math.PI * 2 + Math.sin(i * 12.7) * 0.08;
+      const spd = 0.45 + (Math.sin(i * 43.1) * 0.5 + 0.5) * 0.6;
+      return { ca: Math.cos(a) * spd, sa: Math.sin(a) * spd };
+    });
+    const embers = Array.from({ length: IS_MOBILE ? 14 : 24 }, (_, i) => ({
+      phase: (i / 24) * 3.0,
+      drift: Math.sin(i * 19.3) * 0.012,
+      speed: 0.45 + (i % 5) * 0.14
+    }));
+
+    function drawLivingOverlay(t, viewDef, zoom, px, py, dpr) {
+      const w = fxCanvas.width, h = fxCanvas.height;
+      fxCtx.clearRect(0, 0, w, h);
+
+      // Draw gift unbox / car park arrival spark bursts even if ambient FX toggled
+      giftSystem.drawBursts(fxCtx, dpr);
+      if (!fxEnabled) return;
+
+      fxCtx.save();
+      fxCtx.globalCompositeOperation = 'lighter';
+
+      // 1) Coastal Fireworks (+ extra celebration boost when all 10 gifts opened!)
+      const fws = [...(viewDef.fireworks || [])];
+      if (finaleFireworkBoost > 0.05 && currentView === 'hero') {
+        fws.push(
+          { x: 0.42, y: 0.16, r: 0.12, color: [255, 224, 145], phase: 0.8 },
+          { x: 0.60, y: 0.14, r: 0.10, color: [130, 232, 255], phase: 2.2 }
+        );
+      }
+      const nightBoost = 0.52 + moodCur.night * 0.58 + finaleFireworkBoost * 0.45;
+      fws.forEach((fw) => {
+        const period = 5.4;
+        const life = ((t + fw.phase) % period) / period;
+        const expand = 1.0 - Math.pow(1.0 - Math.min(1, life * 1.45), 2.8);
+        const trail = Math.max(0, expand - 0.28);
+        const fade = (life < 0.12 ? life / 0.12 : Math.max(0, 1.0 - Math.pow((life - 0.12) / 0.88, 1.65))) * nightBoost;
+        if (fade < 0.02) return;
+
+        const [cx, cy] = imgToScreen(fw.x, fw.y, 0.04, zoom, px, py);
+        const radPx = fw.r * Math.min(w, h) * zoom;
+        const [r, g, b] = fw.color;
+
+        const glow = fxCtx.createRadialGradient(cx, cy, 0, cx, cy, radPx * 0.9);
+        glow.addColorStop(0, `rgba(${r},${g},${b},${fade * 0.19})`);
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        fxCtx.fillStyle = glow;
+        fxCtx.beginPath(); fxCtx.arc(cx, cy, radPx * 0.9, 0, Math.PI * 2); fxCtx.fill();
+
+        fxCtx.lineWidth = Math.max(1.0, w / 1100);
+        for (let i = 0; i < fwRays.length; i++) {
+          const ray = fwRays[i];
+          const grav = life * life * radPx * 0.28;
+          const x1 = cx + ray.ca * radPx * trail, y1 = cy + ray.sa * radPx * trail + grav * 0.7;
+          const x2 = cx + ray.ca * radPx * expand, y2 = cy + ray.sa * radPx * expand + grav;
+          const grad = fxCtx.createLinearGradient(x1, y1, x2, y2);
+          grad.addColorStop(0, `rgba(${r},${g},${b},0)`);
+          grad.addColorStop(1, `rgba(${r},${g},${b},${fade * 0.76})`);
+          fxCtx.strokeStyle = grad;
+          fxCtx.beginPath(); fxCtx.moveTo(x1, y1); fxCtx.lineTo(x2, y2); fxCtx.stroke();
+          fxCtx.fillStyle = `rgba(255,248,225,${fade * 0.9})`;
+          fxCtx.beginPath(); fxCtx.arc(x2, y2, Math.max(1.0, w / 950), 0, Math.PI * 2); fxCtx.fill();
+        }
+      });
+
+      // 2) Fire Pit Embers
+      (viewDef.firePoints || []).forEach((fp) => {
+        const [fx, fy] = imgToScreen(fp.x, fp.y, 0.56, zoom, px, py);
+        const rad = fp.r * Math.min(w, h) * zoom;
+        const flick = 0.85 + 0.22 * Math.sin(t * 10.5) + 0.14 * Math.cos(t * 17.2);
+        const g = fxCtx.createRadialGradient(fx, fy, 0, fx, fy, rad * 1.4);
+        g.addColorStop(0, `rgba(255, 224, 145, ${0.36 * flick})`);
+        g.addColorStop(0.45, `rgba(255, 130, 42, ${0.20 * flick})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        fxCtx.fillStyle = g;
+        fxCtx.beginPath(); fxCtx.arc(fx, fy, rad * 1.4, 0, Math.PI * 2); fxCtx.fill();
+
+        if (fp.sparks) {
+          for (let i = 0; i < embers.length; i++) {
+            const em = embers[i];
+            const elife = ((t * em.speed + em.phase) % 2.4) / 2.4;
+            const ex = fx + (em.drift * w + Math.sin(t * 3.5 + i) * 5) * elife;
+            const ey = fy - elife * rad * 3.8;
+            fxCtx.fillStyle = `rgba(255, 200, 110, ${Math.sin(elife * Math.PI) * 0.82})`;
+            fxCtx.beginPath(); fxCtx.arc(ex, ey, Math.max(1.0, w / 1000), 0, Math.PI * 2); fxCtx.fill();
+          }
+        }
+      });
+
+      // 3) Lantern & Chandelier Twinkles
+      (viewDef.twinkles || []).forEach((tw, idx) => {
+        const [tx, ty] = imgToScreen(tw.x, tw.y, 0.58, zoom, px, py);
+        const pulse = 0.72 + 0.28 * Math.sin(t * (3.2 + idx * 0.7) + idx * 1.9);
+        const r = tw.r * Math.min(w, h) * zoom * (0.9 + 0.15 * pulse);
+        const g = fxCtx.createRadialGradient(tx, ty, 0, tx, ty, r);
+        g.addColorStop(0, `rgba(255, 236, 190, ${0.32 * pulse})`);
+        g.addColorStop(0.5, `rgba(255, 196, 110, ${0.13 * pulse})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        fxCtx.fillStyle = g;
+        fxCtx.beginPath(); fxCtx.arc(tx, ty, r, 0, Math.PI * 2); fxCtx.fill();
+      });
+
+      fxCtx.restore();
+    }
+
+    function resize() {
+      // Auto-scale pixel ratio on mobile for silky 60fps without losing visual richness!
+      const maxDpr = IS_MOBILE ? 1.35 : 2.0;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+      const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+      const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+      glCanvas.width = seaCanvas.width = fxCanvas.width = w;
+      glCanvas.height = seaCanvas.height = fxCanvas.height = h;
+      gl.viewport(0, 0, w, h);
+
+      const screenRatio = w / h;
+      if (screenRatio > imgNaturalRatio) {
+        aspectScale = [1.0, imgNaturalRatio / screenRatio];
+      } else {
+        aspectScale = [screenRatio / imgNaturalRatio, 1.0];
+      }
+      applyViewFraming(transitioning ? nextView : currentView, true);
+      if (gesturePip.classList.contains('active')) {
+        requestAnimationFrame(() => positionPipTopLeft());
+      }
+    }
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', () => setTimeout(resize, 160));
+    resize();
+
+    let startT = performance.now();
+    let prevT = startT;
+
+    function render(now) {
+      requestAnimationFrame(render);
+      const t = (now - startT) * 0.001;
+      const dt = Math.min(0.05, (now - prevT) * 0.001);
+      prevT = now;
+
+      if (!textures[currentView]) return;
+
+      if (transitioning && textures[nextView]) {
+        blend = Math.min(1.0, blend + dt / 1.0);
+        if (blend >= 1.0) {
+          currentView = nextView;
+          blend = 0.0;
+          transitioning = false;
+        }
+      }
+
+      if (finaleFireworkBoost > 0) {
+        finaleFireworkBoost = Math.max(0, finaleFireworkBoost - dt * 0.08);
+      }
+
+      const glideX = glideEnabled ? Math.sin(t * 0.36) * 0.28 : 0.0;
+      const glideY = glideEnabled ? Math.cos(t * 0.27) * 0.16 : 0.0;
+      curPx += ((targetPx + glideX) - curPx) * 0.068;
+      curPy += ((targetPy + glideY) - curPy) * 0.068;
+      curZoom += (targetZoom - curZoom) * 0.08;
+
+      const panLim = getPanLimits(curZoom);
+      targetPanX = Math.max(-panLim.maxX, Math.min(panLim.maxX, targetPanX));
+      targetPanY = Math.max(-panLim.maxY, Math.min(panLim.maxY, targetPanY));
+      curPanX += (targetPanX - curPanX) * 0.11;
+      curPanY += (targetPanY - curPanY) * 0.11;
+      curPanX = Math.max(-panLim.maxX, Math.min(panLim.maxX, curPanX));
+      curPanY = Math.max(-panLim.maxY, Math.min(panLim.maxY, curPanY));
+
+      const activeKey = blend > 0.5 ? nextView : currentView;
+      // Keep Sea Show deep atmospheric midnight contrast even if user picked warm/sunset grade
+      const mt = activeKey === 'seashow'
+        ? { tint: [0.95, 0.99, 1.05], exp: 0.96, sat: 1.08, warmBoost: 0.12, night: 0.85 }
+        : MOODS[currentMood];
+      for (let i = 0; i < 3; i++) moodCur.tint[i] += (mt.tint[i] - moodCur.tint[i]) * 0.08;
+      moodCur.exp += (mt.exp - moodCur.exp) * 0.08;
+      moodCur.sat += (mt.sat - moodCur.sat) * 0.08;
+      moodCur.warmBoost += (mt.warmBoost - moodCur.warmBoost) * 0.08;
+      moodCur.night += (mt.night - moodCur.night) * 0.08;
+
+      // Tick gift box reveal shader floats & burst FX
+      giftSystem.tick(dt);
+
+      const vA = textures[currentView];
+      const vB = textures[nextView] || vA;
+      const activeDef = VIEWS[activeKey];
+
+      // Bind 8 texture units cleanly
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, vA.img); gl.uniform1i(U.uImgA, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, vA.depth); gl.uniform1i(U.uDepthA, 1);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, vB.img); gl.uniform1i(U.uImgB, 2);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, vB.depth); gl.uniform1i(U.uDepthB, 3);
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, vA.clear); gl.uniform1i(U.uClearA, 4);
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, vA.mask); gl.uniform1i(U.uMaskA, 5);
+      gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, vB.clear); gl.uniform1i(U.uClearB, 6);
+      gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, vB.mask); gl.uniform1i(U.uMaskB, 7);
+
+      gl.uniform1f(U.uHasCarsA, vA.hasCars ? 1.0 : 0.0);
+      gl.uniform1f(U.uHasCarsB, vB.hasCars ? 1.0 : 0.0);
+      gl.uniform1fv(U.uCarRevealed, giftSystem.revealCurrent);
+
+      gl.uniform1f(U.uBlend, blend);
+      gl.uniform1f(U.uTime, t);
+      gl.uniform2f(U.uParallax, curPx, curPy);
+      gl.uniform1f(U.uZoom, curZoom);
+      gl.uniform1f(U.uDepthScale, depthScale);
+      gl.uniform2f(U.uImgAspect, aspectScale[0], aspectScale[1]);
+      gl.uniform2f(U.uPanOffset, curPanX, curPanY);
+      gl.uniform3f(U.uMoodTint, moodCur.tint[0], moodCur.tint[1], moodCur.tint[2]);
+      gl.uniform1f(U.uMoodExp, moodCur.exp);
+      gl.uniform1f(U.uMoodSat, moodCur.sat);
+      gl.uniform1f(U.uWarmBoost, moodCur.warmBoost);
+      gl.uniform1f(U.uFxEnabled, fxEnabled ? 1.0 : 0.0);
+      gl.uniform1f(U.uSharpness, sharpness);
+      gl.uniform2f(U.uTexSizeA, vA.width || 2688, vA.height || 1512);
+      gl.uniform2f(U.uTexSizeB, vB.width || 2688, vB.height || 1512);
+
+      const wz = activeDef.waterZones || [];
+      const w0 = wz[0] || [0, 0, 0, 0], w1 = wz[1] || [0, 0, 0, 0];
+      gl.uniform4f(U.uWater0, w0[0], w0[1], w0[2], w0[3]);
+      gl.uniform4f(U.uWater1, w1[0], w1[1], w1[2], w1[3]);
+      const fp0 = (activeDef.firePoints || [])[0];
+      gl.uniform4f(U.uFire0, fp0 ? fp0.x : 0, fp0 ? fp0.y : 0, fp0 ? fp0.r : 0.02, fp0 ? 1.0 : 0.0);
+
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      const dpr = glCanvas.width / Math.max(1, window.innerWidth);
+      const effectiveZoom = curZoom + Math.sin(blend * Math.PI) * 0.14;
+
+      // Render Sea Show 3D Aurora + Particle Birthday Cake / Happy Birthday + 43 Photos
+      seaShow.render(t, dt, curPx, curPy);
+
+      // Render Living 2D Fireworks / Fire Embers / Gift Unbox Bursts
+      drawLivingOverlay(t, activeDef, effectiveZoom, curPx, curPy, dpr);
+
+      // Update 2.5D Gift Boxes screen coordinates on hero & courtyard views (proportional plateH scale, zero edge-piling!)
+      const plateH = (window.innerHeight / Math.max(0.2, aspectScale[1])) * effectiveZoom;
+      const offCounts = giftSystem.updatePositions(activeKey, imgToScreen, effectiveZoom, curPx, curPy, dpr, transitioning, blend, plateH);
+      const showPanPills = (activeKey === 'hero' || activeKey === 'courtyard') && !transitioning && giftSystem.activeCarId < 0;
+      panLeftPill.classList.toggle('show', showPanPills && offCounts.leftOff > 0);
+      panRightPill.classList.toggle('show', showPanPills && offCounts.rightOff > 0);
+      if (offCounts.leftOff > 0) panLeftPill.textContent = `‹ 左侧 ${offCounts.leftOff} 礼盒`;
+      if (offCounts.rightOff > 0) panRightPill.textContent = `右侧 ${offCounts.rightOff} 礼盒 ›`;
+
+      // Update 2.5D Spatial Hotspots (hide cleanly if scrolled off horizontal panorama bounds)
+      if (pinsEnabled && activeHotspotEls.length) {
+        const pinOpacity = transitioning ? Math.max(0, 1 - Math.sin(blend * Math.PI) * 2.2) : 1;
+        for (let i = 0; i < activeHotspotEls.length; i++) {
+          const item = activeHotspotEls[i];
+          const [sx, sy] = imgToScreen(item.def.x, item.def.y, item.def.depth, effectiveZoom, curPx, curPy);
+          const hx = sx / dpr;
+          const hy = sy / dpr;
+          const out = hx < 26 || hx > window.innerWidth - 26 || hy < 56 || hy > window.innerHeight - 76;
+          item.el.style.visibility = out ? 'hidden' : 'visible';
+          item.el.style.left = `${hx}px`;
+          item.el.style.top = `${hy}px`;
+          item.el.style.opacity = out ? '0' : String(pinOpacity);
+        }
+      }
+    }
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
