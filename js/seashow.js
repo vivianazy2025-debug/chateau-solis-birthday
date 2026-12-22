@@ -128,12 +128,13 @@ export class SeaShowEngine {
     c.width = S; c.height = S;
     const g = c.getContext('2d');
 
-    // Draw photo centered cover-fit
+    // Draw photo cover-fit (bias vertical framing upward slightly for portraits so faces stay centered!)
     const nw = img.naturalWidth || img.width || S;
     const nh = img.naturalHeight || img.height || S;
     const scale = Math.max(S / nw, S / nh);
     const dw = nw * scale, dh = nh * scale;
-    g.drawImage(img, (S - dw) * 0.5, (S - dh) * 0.5, dw, dh);
+    const yBias = nh > nw ? 0.26 : 0.5;
+    g.drawImage(img, (S - dw) * 0.5, (S - dh) * yBias, dw, dh);
 
     // Subtle twilight starlight glaze so photo luminance harmonizes with the night sky particles
     g.fillStyle = 'rgba(246, 224, 192, 0.08)';
@@ -937,7 +938,12 @@ export class SeaShowEngine {
           this._roundRect(ctx, x, y, cw, ch, r);
           ctx.save();
           ctx.clip();
-          ctx.drawImage(p.item.image, x, y, cw, ch);
+          const inw = p.item.image.naturalWidth || p.item.image.width || cw;
+          const inh = p.item.image.naturalHeight || p.item.image.height || ch;
+          const cScale = Math.max(cw / inw, ch / inh);
+          const idw = inw * cScale, idh = inh * cScale;
+          const iyBias = inh > inw ? 0.26 : 0.5;
+          ctx.drawImage(p.item.image, x + (cw - idw) * 0.5, y + (ch - idh) * iyBias, idw, idh);
           ctx.restore();
           ctx.shadowBlur = 0;
           ctx.strokeStyle = 'rgba(255, 248, 224, 0.95)';
